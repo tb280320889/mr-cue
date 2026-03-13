@@ -1,0 +1,119 @@
+# Requirements: Prompt Launcher
+
+**Defined:** 2026-03-13
+**Core Value:** 用户可以在任一目标站点用最低摩擦快速发出高质量起手 Prompt，同时长期保有自己的 Prompt 资产且不被官方自动覆盖。
+
+## v1 Requirements
+
+Requirements for initial release. Each maps to roadmap phases.
+
+### Launch & Injection
+
+- [ ] **LAUN-01**: User can open launcher via configured trigger or shortcut from ChatGPT, Gemini, and Claude pages
+- [ ] **LAUN-02**: User can inject a selected prompt into the active input area with one action
+- [ ] **LAUN-03**: User can get clear feedback when injection fails and retry without losing selected prompt
+
+### Prompt Assets
+
+- [ ] **ASST-01**: User can browse official prompts grouped by Pack and Level (`Lite`, `Full`, `Pro`)
+- [ ] **ASST-02**: User can preview full prompt content before injection
+- [ ] **ASST-03**: User can create, edit, and delete personal prompt assets in the asset page
+- [ ] **ASST-04**: User can search personal and official prompts by title, trigger, and tags
+
+### Ownership & Versioning
+
+- [ ] **OWNR-01**: User gets an automatic `My Copy` the first time they edit an official prompt
+- [ ] **OWNR-02**: User gets an automatic `My Copy` the first time they modify an official prompt trigger
+- [ ] **OWNR-03**: User `My Copy` is never overwritten by official updates
+- [ ] **OWNR-04**: User can set default launch version (`Official` or `My Copy`) per prompt
+
+### Trigger Management
+
+- [ ] **TRIG-01**: User can set one primary trigger per prompt
+- [ ] **TRIG-02**: User can set a small alias list per prompt
+- [ ] **TRIG-03**: User is blocked from saving conflicting trigger or alias values and shown resolution guidance
+
+### Backup & Recovery
+
+- [ ] **BKUP-01**: User can export personal prompt assets to local backup file with schema version
+- [ ] **BKUP-02**: User can import backup file and recover personal prompt assets
+- [ ] **BKUP-03**: User gets validation errors for incompatible or malformed backup files before import
+
+### Language Support
+
+- [ ] **LANG-01**: User can use official prompts in `zh-CN`
+- [ ] **LANG-02**: User can use official prompts in `en`
+- [ ] **LANG-03**: User sees language variants tied to the same prompt identity
+
+## v2 Requirements
+
+Deferred to future release. Tracked but not in current roadmap.
+
+### Prompt Depth
+
+- **PDEP-01**: User can access expanded `Full` prompt coverage across all packs
+- **PDEP-02**: User can access curated `Pro` prompts for validated advanced scenarios
+
+### Discovery Experience
+
+- **DISC-01**: User can use recents/favorites ranking to retrieve prompts faster
+- **DISC-02**: User can use richer filtering heuristics across packs and capability tags
+
+### Collaboration & Cloud
+
+- **CLDY-01**: User can optionally sync personal prompts across devices with account-based cloud storage
+- **CLDY-02**: User can share prompt assets with team members using permission controls
+
+### Advanced Templates
+
+- **TMPL-01**: User can compose prompts with advanced conditional and loop template constructs
+
+## Out of Scope
+
+Explicitly excluded. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| Heavy prompt management platform | Conflicts with lightweight launcher positioning for P0/P1 |
+| Team workspace and account system in v1 | Adds large auth/compliance scope before core loop is validated |
+| Cloud sync in v1 | Increases complexity and risk; local-first with backup is sufficient for initial release |
+| Complex variable engine | High cognitive and implementation complexity, not required for initial validation |
+| Complex version tree and diff UI | Not needed beyond `Official`/`My Copy` ownership model in v1 |
+| Fancy animation-heavy UI | Does not improve core speed/reliability goal |
+| Site expansion beyond ChatGPT/Gemini/Claude in v1 | Would dilute stability and hardening effort on core target sites |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| LAUN-01 | TBD | Pending |
+| LAUN-02 | TBD | Pending |
+| LAUN-03 | TBD | Pending |
+| ASST-01 | TBD | Pending |
+| ASST-02 | TBD | Pending |
+| ASST-03 | TBD | Pending |
+| ASST-04 | TBD | Pending |
+| OWNR-01 | TBD | Pending |
+| OWNR-02 | TBD | Pending |
+| OWNR-03 | TBD | Pending |
+| OWNR-04 | TBD | Pending |
+| TRIG-01 | TBD | Pending |
+| TRIG-02 | TBD | Pending |
+| TRIG-03 | TBD | Pending |
+| BKUP-01 | TBD | Pending |
+| BKUP-02 | TBD | Pending |
+| BKUP-03 | TBD | Pending |
+| LANG-01 | TBD | Pending |
+| LANG-02 | TBD | Pending |
+| LANG-03 | TBD | Pending |
+
+**Coverage:**
+- v1 requirements: 20 total
+- Mapped to phases: 0
+- Unmapped: 20 ⚠️
+
+---
+*Requirements defined: 2026-03-13*
+*Last updated: 2026-03-13 after initial definition*
