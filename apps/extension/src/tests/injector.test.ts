@@ -73,6 +73,28 @@ describe('injectPrompt', () => {
     expect(handle.getText()).toBe('前缀第一行\n第二行后缀');
   });
 
+  it('注入结果统一保证不自动发送', () => {
+    const successHandle = createFakeHandle({
+      text: 'abc',
+      selection: { start: 3, end: 3 }
+    });
+    resolveActiveInputMock.mockReturnValueOnce(successHandle).mockReturnValueOnce(null);
+
+    const success = injectPrompt({
+      prompt: 'd',
+      contextState: baseState,
+      doc: {} as Document
+    });
+    const failure = injectPrompt({
+      prompt: 'd',
+      contextState: baseState,
+      doc: {} as Document
+    });
+
+    expect(success.didAutoSend).toBe(false);
+    expect(failure.didAutoSend).toBe(false);
+  });
+
   it('在无选中时按光标插入', () => {
     const handle = createFakeHandle({
       text: 'hello world',
@@ -184,5 +206,50 @@ describe('injectPrompt', () => {
     expect(result.shouldAutoRetry).toBe(false);
     expect(result.canManualRetry).toBe(true);
     expect(resolveActiveInputMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('自动重试失败后仍可手动重试成功且状态不丢失', () => {
+    resolveActiveInputMock.mockImplementationOnce(() => {
+      throw new Error('still failing');
+    });
+    resolveActiveInputMock.mockImplementationOnce(() => {
+      throw new Error('still failing');
+    });
+
+    const failed = injectPrompt({
+      prompt: 'manual-retry',
+      contextState: baseState,
+      doc: {} as Document
+    });
+
+    expect(failed.ok).toBe(false);
+    if (failed.ok) {
+      throw new Error('expected first injection failure');
+    }
+    expect(failed.canManualRetry).toBe(true);
+    expect(failed.contextState).toEqual(baseState);
+
+    const successHandle = createFakeHandle({
+      text: 'seed',
+      selection: { start: 4, end: 4 }
+    });
+    resolveActiveInputMock.mockReset();
+    resolveActiveInputMock.mockReturnValue(successHandle);
+
+    const retried = injectPrompt({
+      prompt: '-ok',
+      contextState: failed.contextState,
+      doc: {} as Document,
+      trigger: 'manual'
+    });
+
+    expect(retried).toMatchObject({
+      ok: true,
+      attempts: 1,
+      autoRetried: false,
+      didAutoSend: false,
+      contextState: baseState
+    });
+    expect(successHandle.getText()).toBe('seed-ok');
   });
 });
