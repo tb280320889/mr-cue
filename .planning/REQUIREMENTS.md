@@ -88,32 +88,34 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| LAUN-01 | TBD | Pending |
-| LAUN-02 | TBD | Pending |
-| LAUN-03 | TBD | Pending |
-| ASST-01 | TBD | Pending |
-| ASST-02 | TBD | Pending |
-| ASST-03 | TBD | Pending |
-| ASST-04 | TBD | Pending |
-| OWNR-01 | TBD | Pending |
-| OWNR-02 | TBD | Pending |
-| OWNR-03 | TBD | Pending |
-| OWNR-04 | TBD | Pending |
-| TRIG-01 | TBD | Pending |
-| TRIG-02 | TBD | Pending |
-| TRIG-03 | TBD | Pending |
-| BKUP-01 | TBD | Pending |
-| BKUP-02 | TBD | Pending |
-| BKUP-03 | TBD | Pending |
-| LANG-01 | TBD | Pending |
-| LANG-02 | TBD | Pending |
-| LANG-03 | TBD | Pending |
+| LAUN-01 | P1: Launch & Injection | Mapped |
+| LAUN-02 | P1: Launch & Injection | Mapped |
+| LAUN-03 | P1: Launch & Injection | Mapped |
+| ASST-01 | P2: Prompt Assets | Mapped |
+| ASST-02 | P2: Prompt Assets | Mapped |
+| ASST-03 | P2: Prompt Assets | Mapped |
+| ASST-04 | P2: Prompt Assets | Mapped |
+| OWNR-01 | P3: Ownership & Versioning | Mapped |
+| OWNR-02 | P3: Ownership & Versioning | Mapped |
+| OWNR-03 | P3: Ownership & Versioning | Mapped |
+| OWNR-04 | P3: Ownership & Versioning | Mapped |
+| TRIG-01 | P4: Trigger Management | Mapped |
+| TRIG-02 | P4: Trigger Management | Mapped |
+| TRIG-03 | P4: Trigger Management | Mapped |
+| BKUP-01 | P5: Backup & Recovery | Mapped |
+| BKUP-02 | P5: Backup & Recovery | Mapped |
+| BKUP-03 | P5: Backup & Recovery | Mapped |
+| LANG-01 | P6: Language Support | Mapped |
+| LANG-02 | P6: Language Support | Mapped |
+| LANG-03 | P6: Language Support | Mapped |
 
 **Coverage:**
 - v1 requirements: 20 total
-- Mapped to phases: 0
-- Unmapped: 20 ⚠️
+- Mapped to phases: 20
+- Unmapped: 0 ✅
+- Duplicate mappings: 0 ✅
+- Coverage: 100% ✅
 
 ---
 *Requirements defined: 2026-03-13*
-*Last updated: 2026-03-13 after initial definition*
+*Last updated: 2026-03-13 after roadmap mapping*
