@@ -79,7 +79,20 @@ Each task was committed atomically:
 
 ## Deviations from Plan
 
-None - plan executed exactly as written.
+### Auto-fixed Issues
+
+**1. [Rule 3 - Blocking] gsd-tools 无法写入当前 STATE.md 结构**
+- **Found during:** Plan metadata/state update
+- **Issue:** `state advance-plan / update-progress / record-metric / add-decision / record-session` 均因 STATE.md 缺少预期段落结构而返回失败。
+- **Fix:** 保持计划目标不变，改为手动更新 `.planning/STATE.md` 的当前位置、决策、会话与产物信息；并继续使用可用命令更新 ROADMAP/REQUIREMENTS。
+- **Files modified:** `.planning/STATE.md`
+- **Verification:** `STATE.md` 已反映 `01-01` 完成、下一计划位置与关键决策。
+- **Committed in:** `f7ccc48` (metadata commit)
+
+---
+
+**Total deviations:** 1 auto-fixed (1 blocking)
+**Impact on plan:** 仅影响状态写回方式，不影响本计划功能交付与验收。
 
 ## Issues Encountered
 None
