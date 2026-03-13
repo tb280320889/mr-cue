@@ -111,7 +111,7 @@ Deliver a lightweight, reliable launcher flow for ChatGPT / Gemini / Claude wher
 
 | Phase | Plans | Summaries | Status |
 |------|-------|-----------|--------|
-| 01-launch-injection | 3 | 1 | In Progress |
+| 01-launch-injection | 3 | 2 | In Progress |
 
 ---
 *Roadmap created: 2026-03-13*
