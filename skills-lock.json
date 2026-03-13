@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "skills": {
+    "browser-extension-developer": {
+      "source": "yamadashy/repomix",
+      "sourceType": "github",
+      "computedHash": "fcdf04a1cb0cc67225988140910643b6decde32e9561927e7d4e5c91d89aa5b7"
+    },
+    "wxt-browser-extensions": {
+      "source": "pproenca/dot-skills",
+      "sourceType": "github",
+      "computedHash": "6c3f7488a0b0dc3805d8f2d2cd2ebb61c32e620c8b1a26eb4663b0f115a87bcc"
+    }
+  }
+}

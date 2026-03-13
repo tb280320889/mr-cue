@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Turbo
+.turbo/
+
+# Build outputs
+dist/
+.output/
+
+# Env files
+.env
+.env.*
+
+# Logs
+*.log
+
+# Desktop/Tauri artifacts
+src-tauri/target/
+
+# OS
+.DS_Store
