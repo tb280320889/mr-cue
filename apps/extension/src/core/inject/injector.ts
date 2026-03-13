@@ -1,8 +1,11 @@
 import { resolveActiveInput } from './active-input';
+import { classifyInjectionError } from './error-handling';
+import { preserveRetryState, restoreRetryState, shouldAutoRetry } from './retry-state';
 import type {
   ActiveInputHandle,
   InjectionMode,
   InjectionResult,
+  InjectionTrigger,
   InjectionUiState
 } from './types';
 
@@ -10,6 +13,8 @@ export interface InjectPromptInput {
   prompt: string;
   contextState: InjectionUiState;
   doc?: Document;
+  trigger?: InjectionTrigger;
+  attempt?: number;
 }
 
 interface ApplyPromptResult {
@@ -32,25 +37,28 @@ function replaceOrInsert(handle: ActiveInputHandle, prompt: string): ApplyPrompt
 }
 
 export function injectPrompt(input: InjectPromptInput): InjectionResult {
-  const { prompt, contextState, doc = document } = input;
+  const {
+    prompt,
+    contextState,
+    doc = document,
+    trigger = 'initial',
+    attempt = 1
+  } = input;
+  const stateSnapshot = preserveRetryState(contextState);
 
   try {
     const activeInput = resolveActiveInput(doc);
     if (!activeInput) {
+      const noFocusError = classifyInjectionError({ code: 'NO_FOCUSED_INPUT' });
       return {
         ok: false,
-        attempts: 1,
-        autoRetried: false,
+        attempts: attempt,
+        autoRetried: attempt > 1,
         shouldAutoRetry: false,
         canManualRetry: true,
         didAutoSend: false,
-        error: {
-          code: 'NO_FOCUSED_INPUT',
-          message: '未检测到可编辑输入区，请先聚焦输入框后重试。',
-          suggestedAction: 'FOCUS_INPUT',
-          retryable: false
-        },
-        contextState
+        error: noFocusError,
+        contextState: restoreRetryState(stateSnapshot)
       };
     }
 
@@ -58,27 +66,35 @@ export function injectPrompt(input: InjectPromptInput): InjectionResult {
     return {
       ok: true,
       mode: applied.mode,
-      attempts: 1,
-      autoRetried: false,
+      attempts: attempt,
+      autoRetried: attempt > 1,
       didAutoSend: false,
-      contextState
+      contextState: restoreRetryState(stateSnapshot)
     };
   } catch (rawError) {
+    const typedError = classifyInjectionError({ error: rawError });
+    const retryableByTrigger = trigger === 'initial' && typedError.retryable;
+    const retryDecision = shouldAutoRetry(attempt, retryableByTrigger);
+
+    if (retryDecision.shouldAutoRetry) {
+      return injectPrompt({
+        prompt,
+        contextState: restoreRetryState(stateSnapshot),
+        doc,
+        trigger,
+        attempt: retryDecision.nextAttempt
+      });
+    }
+
     return {
       ok: false,
-      attempts: 1,
-      autoRetried: false,
+      attempts: attempt,
+      autoRetried: attempt > 1,
       shouldAutoRetry: false,
       canManualRetry: true,
       didAutoSend: false,
-      error: {
-        code: 'INJECTION_FAILED',
-        message: rawError instanceof Error ? rawError.message : '注入失败，请稍后重试。',
-        suggestedAction: 'RETRY_NOW',
-        retryable: true,
-        cause: rawError
-      },
-      contextState
+      error: typedError,
+      contextState: restoreRetryState(stateSnapshot)
     };
   }
 }

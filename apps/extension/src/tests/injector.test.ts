@@ -110,7 +110,7 @@ describe('injectPrompt', () => {
     expect(result.contextState).toEqual(baseState);
   });
 
-  it('注入异常时返回失败并保留手动重试入口与上下文状态', () => {
+  it('注入异常在自动重试后失败并保留手动重试入口与上下文状态', () => {
     resolveActiveInputMock.mockImplementation(() => {
       throw new Error('still failing');
     });
@@ -126,12 +126,63 @@ describe('injectPrompt', () => {
       throw new Error('expected injection failure');
     }
 
-    expect(result.attempts).toBe(1);
-    expect(result.autoRetried).toBe(false);
+    expect(result.attempts).toBe(2);
+    expect(result.autoRetried).toBe(true);
     expect(result.canManualRetry).toBe(true);
     expect(result.shouldAutoRetry).toBe(false);
     expect(result.error.code).toBe('INJECTION_FAILED');
     expect(result.contextState).toEqual(baseState);
     expect(result.didAutoSend).toBe(false);
+  });
+
+  it('初次注入异常时会自动重试一次并在第二次成功', () => {
+    const handle = createFakeHandle({
+      text: 'origin',
+      selection: { start: 6, end: 6 }
+    });
+    resolveActiveInputMock
+      .mockImplementationOnce(() => {
+        throw new Error('temporary failure');
+      })
+      .mockReturnValue(handle);
+
+    const result = injectPrompt({
+      prompt: '!',
+      contextState: baseState,
+      doc: {} as Document
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      attempts: 2,
+      autoRetried: true,
+      didAutoSend: false,
+      contextState: baseState
+    });
+    expect(handle.getText()).toBe('origin!');
+    expect(resolveActiveInputMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('手动重试触发时不再自动重试', () => {
+    resolveActiveInputMock.mockImplementation(() => {
+      throw new Error('manual retry failed');
+    });
+
+    const result = injectPrompt({
+      prompt: 'manual',
+      contextState: baseState,
+      doc: {} as Document,
+      trigger: 'manual'
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error('expected injection failure');
+    }
+    expect(result.attempts).toBe(1);
+    expect(result.autoRetried).toBe(false);
+    expect(result.shouldAutoRetry).toBe(false);
+    expect(result.canManualRetry).toBe(true);
+    expect(resolveActiveInputMock).toHaveBeenCalledTimes(1);
   });
 });
