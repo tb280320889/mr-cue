@@ -107,5 +107,11 @@ Deliver a lightweight, reliable launcher flow for ChatGPT / Gemini / Claude wher
 - Duplicate mappings: **0**
 - Coverage: **100%**
 
+## Plan Execution Progress
+
+| Phase | Plans | Summaries | Status |
+|------|-------|-----------|--------|
+| 01-launch-injection | 3 | 1 | In Progress |
+
 ---
 *Roadmap created: 2026-03-13*
