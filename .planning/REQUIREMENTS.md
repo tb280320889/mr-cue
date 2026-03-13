@@ -10,8 +10,8 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Launch & Injection
 
 - [x] **LAUN-01**: User can open launcher via configured trigger or shortcut from ChatGPT, Gemini, and Claude pages
-- [ ] **LAUN-02**: User can inject a selected prompt into the active input area with one action
-- [ ] **LAUN-03**: User can get clear feedback when injection fails and retry without losing selected prompt
+- [x] **LAUN-02**: User can inject a selected prompt into the active input area with one action
+- [x] **LAUN-03**: User can get clear feedback when injection fails and retry without losing selected prompt
 
 ### Prompt Assets
 
