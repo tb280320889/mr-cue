@@ -1,5 +1,41 @@
 <script lang="ts">
-  import { PROMPT_LEVELS, PROMPT_PACKS, type PromptPack } from '@mr-cue/shared';
+  import { onMount } from 'svelte';
+
+  import {
+    PROMPT_LEVELS,
+    PROMPT_PACKS,
+    type PromptAsset,
+    type PromptAssetRecord,
+    type PromptLevel,
+    type PromptPack,
+  } from '@mr-cue/shared';
+
+  import AssetPreviewPane from '../../features/prompt-assets/components/AssetPreviewPane.svelte';
+  import DeleteAssetDialog from '../../features/prompt-assets/components/DeleteAssetDialog.svelte';
+  import PersonalAssetForm from '../../features/prompt-assets/components/PersonalAssetForm.svelte';
+  import {
+    createPersonalPrompt,
+    deletePersonalPrompt,
+    updatePersonalPrompt,
+    type PersonalPromptDraft,
+  } from '../../features/prompt-assets/commands';
+  import { OFFICIAL_PROMPT_CATALOG } from '../../features/prompt-assets/official-catalog';
+  import { buildAssetRecords, selectPreviewAsset } from '../../features/prompt-assets/selectors';
+  import { searchAssets } from '../../features/prompt-assets/search';
+  import { personalPromptAssets, promptAssetsUiState } from '../../features/prompt-assets/storage';
+
+  interface LevelSection {
+    level: PromptLevel;
+    records: PromptAssetRecord[];
+  }
+
+  interface PackSection {
+    pack: PromptPack;
+    total: number;
+    levels: LevelSection[];
+  }
+
+  type EditorMode = 'create' | 'edit';
 
   const packLabels: Record<PromptPack, string> = {
     understand: 'Understand',
@@ -8,7 +44,207 @@
     refine: 'Refine',
   };
 
-  const shellRows = [1, 2, 3];
+  const levelLabels: Record<PromptLevel, string> = {
+    lite: 'Lite',
+    full: 'Full',
+    pro: 'Pro',
+  };
+
+  let ready = $state(false);
+  let loadError = $state('');
+  let formError = $state('');
+  let personalAssets = $state<PromptAsset[]>([]);
+  let searchQuery = $state('');
+  let selectedAssetId = $state<string | null>(null);
+  let editorMode = $state<EditorMode>('create');
+  let submitting = $state(false);
+  let deleting = $state(false);
+  let deleteDialogOpen = $state(false);
+
+  const allRecords = $derived(buildAssetRecords(OFFICIAL_PROMPT_CATALOG, personalAssets));
+  const filteredRecords = $derived(searchAssets(allRecords, searchQuery));
+  const groupedRecords = $derived(groupRecords(filteredRecords));
+  const selectedRecord = $derived(selectPreviewAsset(filteredRecords, selectedAssetId));
+  const activeSelectedId = $derived(selectedRecord?.asset.id ?? null);
+  const personalCount = $derived(allRecords.filter((record) => record.source === 'personal').length);
+  const officialCount = OFFICIAL_PROMPT_CATALOG.length;
+  const canClearSearch = $derived(searchQuery.trim().length > 0);
+  const editorAsset = $derived(
+    editorMode === 'edit' && selectedRecord?.source === 'personal' ? selectedRecord.asset : null,
+  );
+  const isEditingPersonal = $derived(editorMode === 'edit' && selectedRecord?.source === 'personal');
+  const visibleSelectionLabel = $derived(
+    selectedRecord ? `${packLabels[selectedRecord.asset.pack]} · ${levelLabels[selectedRecord.asset.level]}` : '未选中',
+  );
+
+  function groupRecords(records: readonly PromptAssetRecord[]): PackSection[] {
+    return PROMPT_PACKS.map((pack) => {
+      const packRecords = records.filter((record) => record.asset.pack === pack);
+
+      return {
+        pack,
+        total: packRecords.length,
+        levels: PROMPT_LEVELS.map((level) => ({
+          level,
+          records: packRecords.filter((record) => record.asset.level === level),
+        })),
+      } satisfies PackSection;
+    }).filter((section) => section.total > 0);
+  }
+
+  onMount(() => {
+    let disposed = false;
+
+    async function loadWorkspace(): Promise<void> {
+      try {
+        const [storedPersonalAssets, storedUiState] = await Promise.all([
+          personalPromptAssets.getValue(),
+          promptAssetsUiState.getValue(),
+        ]);
+
+        if (disposed) {
+          return;
+        }
+
+        personalAssets = [...storedPersonalAssets];
+        searchQuery = storedUiState.searchQuery;
+        selectedAssetId = storedUiState.selectedAssetId;
+      } catch (error) {
+        if (!disposed) {
+          loadError = error instanceof Error ? error.message : 'Prompt Assets 页面初始化失败。';
+        }
+      } finally {
+        if (!disposed) {
+          ready = true;
+        }
+      }
+    }
+
+    void loadWorkspace();
+
+    return () => {
+      disposed = true;
+    };
+  });
+
+  $effect(() => {
+    if (!ready) {
+      return;
+    }
+
+    void promptAssetsUiState.setValue({
+      searchQuery,
+      selectedAssetId: activeSelectedId,
+      activePack: selectedRecord?.asset.pack ?? null,
+      sourceFilter: 'all',
+    });
+  });
+
+  function selectRecord(assetId: string): void {
+    const nextRecord = filteredRecords.find((record) => record.asset.id === assetId) ?? null;
+
+    selectedAssetId = assetId;
+    formError = '';
+    editorMode = nextRecord?.source === 'personal' ? 'edit' : 'create';
+  }
+
+  function startCreatingPersonalPrompt(): void {
+    formError = '';
+    editorMode = 'create';
+  }
+
+  function startEditingSelectedPrompt(): void {
+    if (selectedRecord?.source !== 'personal') {
+      return;
+    }
+
+    formError = '';
+    editorMode = 'edit';
+  }
+
+  function clearSearch(): void {
+    searchQuery = '';
+    formError = '';
+  }
+
+  function cancelEditor(): void {
+    formError = '';
+    editorMode = selectedRecord?.source === 'personal' ? 'edit' : 'create';
+  }
+
+  async function submitPersonalPrompt(payload: PersonalPromptDraft): Promise<void> {
+    formError = '';
+    submitting = true;
+
+    try {
+      if (editorMode === 'edit' && selectedRecord?.source === 'personal') {
+        const updatedAsset = await updatePersonalPrompt({
+          id: selectedRecord.asset.id,
+          changes: payload,
+        });
+
+        personalAssets = personalAssets.map((asset) =>
+          asset.id === updatedAsset.id ? updatedAsset : asset,
+        );
+        selectedAssetId = updatedAsset.id;
+      } else {
+        const createdAsset = await createPersonalPrompt(payload);
+        personalAssets = [...personalAssets, createdAsset];
+        selectedAssetId = createdAsset.id;
+        editorMode = 'edit';
+      }
+    } catch (error) {
+      formError = error instanceof Error ? error.message : '保存 personal Prompt 失败。';
+    } finally {
+      submitting = false;
+    }
+  }
+
+  function requestDeleteSelectedPrompt(): void {
+    if (selectedRecord?.source !== 'personal') {
+      return;
+    }
+
+    deleteDialogOpen = true;
+  }
+
+  async function confirmDeleteSelectedPrompt(): Promise<void> {
+    if (selectedRecord?.source !== 'personal') {
+      deleteDialogOpen = false;
+      return;
+    }
+
+    deleting = true;
+
+    try {
+      const targetId = selectedRecord.asset.id;
+      const deleted = await deletePersonalPrompt(targetId);
+
+      if (!deleted) {
+        return;
+      }
+
+      const nextPersonalAssets = personalAssets.filter((asset) => asset.id !== targetId);
+      const nextVisibleRecords = searchAssets(
+        buildAssetRecords(OFFICIAL_PROMPT_CATALOG, nextPersonalAssets),
+        searchQuery,
+      );
+      const nextSelectedRecord = selectPreviewAsset(
+        nextVisibleRecords,
+        selectedAssetId === targetId ? null : selectedAssetId,
+      );
+
+      personalAssets = nextPersonalAssets;
+      selectedAssetId = nextSelectedRecord?.asset.id ?? null;
+      editorMode = 'create';
+      formError = '';
+      deleteDialogOpen = false;
+    } catch (error) {
+      formError = error instanceof Error ? error.message : '删除 personal Prompt 失败。';
+    } finally {
+      deleting = false;
+    }
+  }
 </script>
 
 <svelte:head>
@@ -17,16 +253,27 @@
 
 <main class="workspace">
   <header class="hero">
-    <div>
+    <div class="hero__copy">
       <p class="eyebrow">Prompt Assets</p>
-      <h1>官方与个人 Prompt 资产的独立工作区</h1>
+      <h1>在一个 options 工作区里完成官方浏览、统一搜索、全文预览与 personal CRUD</h1>
       <p class="summary">
-        这里会承载后续的浏览、预览、搜索与个人资产维护流程，不再把长流程耦合到 popup 或页面内 launcher。
+        官方 catalog 与 personal storage 通过统一 records view model 合并，搜索默认覆盖双源；选中项、预览与表单动作始终保持同步。
       </p>
     </div>
-    <div class="hero__status">
-      <span class="status-badge">Options Page Shell</span>
-      <span class="status-note">Ready for catalog + CRUD wiring</span>
+
+    <div class="hero__stats" aria-label="Prompt asset workspace summary">
+      <article class="metric-card">
+        <span>Official</span>
+        <strong>{officialCount}</strong>
+      </article>
+      <article class="metric-card metric-card--accent">
+        <span>Personal</span>
+        <strong>{personalCount}</strong>
+      </article>
+      <article class="metric-card">
+        <span>Preview</span>
+        <strong>{visibleSelectionLabel}</strong>
+      </article>
     </div>
   </header>
 
@@ -34,71 +281,195 @@
     <aside class="panel sidebar">
       <div class="panel__header">
         <div>
-          <p class="panel__eyebrow">Left rail</p>
-          <h2>列表 / 搜索 / 分组</h2>
+          <p class="panel__eyebrow">Prompt catalog</p>
+          <h2>浏览 + 搜索</h2>
         </div>
-        <span class="pill">Loading shell</span>
+
+        <button type="button" class="primary-action" onclick={startCreatingPersonalPrompt}>
+          新建个人 Prompt
+        </button>
       </div>
 
-      <div class="search-shell">Search by title, trigger, or tags</div>
+      <label class="search-box" for="prompt-assets-search">
+        <span>搜索 Prompt 资产</span>
+        <div class="search-box__control">
+          <input
+            id="prompt-assets-search"
+            bind:value={searchQuery}
+            type="search"
+            placeholder="按标题、触发词或标签搜索 official + personal"
+          />
 
-      {#each PROMPT_PACKS as pack (pack)}
-        <section class="pack-group">
-          <header class="pack-group__header">
-            <h3>{packLabels[pack]}</h3>
-            <span>{PROMPT_LEVELS.length} levels</span>
-          </header>
+          {#if canClearSearch}
+            <button type="button" class="ghost-action" onclick={clearSearch}>
+              清空搜索
+            </button>
+          {/if}
+        </div>
+      </label>
 
-          <div class="level-chips" aria-label={`${packLabels[pack]} levels`}>
-            {#each PROMPT_LEVELS as level (level)}
-              <span class="chip">{level}</span>
-            {/each}
-          </div>
+      {#if !ready}
+        <article class="state-card state-card--info">
+          <h3>正在加载 Prompt Assets…</h3>
+          <p>正在读取 official catalog、personal storage 与上次页面状态。</p>
+        </article>
+      {:else if loadError}
+        <article class="state-card state-card--error" role="alert">
+          <h3>Prompt Assets 初始化失败</h3>
+          <p>{loadError}</p>
+        </article>
+      {:else if groupedRecords.length === 0}
+        <article class="state-card state-card--empty" aria-live="polite">
+          <h3>没有找到匹配的 Prompt 资产</h3>
+          <p>请尝试其他关键词，或一键清空搜索重新查看全部 official / personal 结果。</p>
 
-          <ul class="skeleton-list" aria-label={`${packLabels[pack]} placeholders`}>
-            {#each shellRows as row (row)}
-              <li class="skeleton-row">
-                <span class="skeleton-row__title"></span>
-                <span class="skeleton-row__meta"></span>
-              </li>
-            {/each}
-          </ul>
-        </section>
-      {/each}
+          {#if canClearSearch}
+            <button type="button" class="primary-action" onclick={clearSearch}>
+              清空搜索并恢复全部结果
+            </button>
+          {/if}
+        </article>
+      {:else}
+        <div class="catalog-list" aria-label="Prompt asset records grouped by pack and level">
+          {#each groupedRecords as packSection (packSection.pack)}
+            <section class="pack-section" aria-labelledby={`pack-${packSection.pack}`}>
+              <header class="pack-section__header">
+                <div>
+                  <p class="pack-section__eyebrow">Pack</p>
+                  <h3 id={`pack-${packSection.pack}`}>{packLabels[packSection.pack]}</h3>
+                </div>
+                <span class="pack-section__count">{packSection.total} 条结果</span>
+              </header>
+
+              {#each packSection.levels as levelSection (levelSection.level)}
+                {#if levelSection.records.length > 0}
+                  <section class="level-group" aria-label={`${packLabels[packSection.pack]} ${levelLabels[levelSection.level]}`}>
+                    <div class="level-group__header">
+                      <h4>{levelLabels[levelSection.level]}</h4>
+                      <span>{levelSection.records.length}</span>
+                    </div>
+
+                    <div class="asset-list" role="list">
+                      {#each levelSection.records as record (record.asset.id)}
+                        <button
+                          class={[
+                            'asset-card',
+                            record.asset.id === activeSelectedId && 'asset-card--selected',
+                            record.source === 'personal' && 'asset-card--personal',
+                          ]}
+                          type="button"
+                          aria-pressed={record.asset.id === activeSelectedId}
+                          onclick={() => selectRecord(record.asset.id)}
+                        >
+                          <div class="asset-card__topline">
+                            <span class={['source-badge', record.source === 'personal' && 'source-badge--personal']}>
+                              {record.source === 'official' ? 'Official' : 'Personal'}
+                            </span>
+                            <span class="asset-card__trigger">{record.asset.trigger}</span>
+                          </div>
+
+                          <strong class="asset-card__title">{record.asset.title}</strong>
+                          <span class="asset-card__description">{record.asset.description}</span>
+
+                          <div class="asset-card__meta">
+                            <span>{packLabels[record.asset.pack]}</span>
+                            <span>{levelLabels[record.asset.level]}</span>
+                            <span>{record.asset.tags.join(' · ')}</span>
+                          </div>
+                        </button>
+                      {/each}
+                    </div>
+                  </section>
+                {/if}
+              {/each}
+            </section>
+          {/each}
+        </div>
+      {/if}
     </aside>
 
     <section class="panel detail">
-      <div class="panel__header">
+      <div class="panel__header panel__header--detail">
         <div>
-          <p class="panel__eyebrow">Right rail</p>
-          <h2>详情 / 预览 / 编辑</h2>
+          <p class="panel__eyebrow">Preview + editor</p>
+          <h2>预览全文并维护 personal Prompt</h2>
         </div>
-        <span class="pill pill--secondary">Empty shell</span>
+
+        <div class="detail-actions">
+          <button type="button" class="ghost-action" onclick={startCreatingPersonalPrompt}>
+            新建个人 Prompt
+          </button>
+
+          <button
+            type="button"
+            class="ghost-action"
+            onclick={startEditingSelectedPrompt}
+            disabled={selectedRecord?.source !== 'personal'}
+          >
+            编辑当前 Personal Prompt
+          </button>
+
+          <button
+            type="button"
+            class="danger-action"
+            onclick={requestDeleteSelectedPrompt}
+            disabled={selectedRecord?.source !== 'personal'}
+          >
+            删除当前 Personal Prompt
+          </button>
+        </div>
       </div>
 
-      <article class="state-card state-card--loading">
-        <h3>Loading experience placeholder</h3>
-        <p>
-          后续这里会显示选中 Prompt 的全文、触发词、标签、来源信息，以及编辑或复制动作。
-        </p>
-        <div class="content-skeleton">
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-      </article>
+      {#if !ready && !loadError}
+        <article class="state-card state-card--info">
+          <h3>正在准备预览区…</h3>
+          <p>数据加载完成后，左侧当前选中资产会自动同步到右侧预览与编辑区。</p>
+        </article>
+      {:else}
+        <AssetPreviewPane record={selectedRecord} />
+      {/if}
 
-      <article class="state-card state-card--empty">
-        <h3>Empty selection placeholder</h3>
-        <p>
-          当用户尚未选中资产、搜索无结果，或个人资产列表为空时，将在这里展示空态提示与下一步动作。
-        </p>
-        <ul>
-          <li>承接官方 Prompt 预览与元信息展示</li>
-          <li>承接个人 Prompt 创建 / 编辑 / 删除流程</li>
-          <li>承接跨来源搜索后的结果详情</li>
-        </ul>
-      </article>
+      <section class="editor-panel" aria-labelledby="personal-editor-title">
+        <div class="editor-panel__header">
+          <div>
+            <p class="panel__eyebrow">Personal workflow</p>
+            <h3 id="personal-editor-title">
+              {#if isEditingPersonal}
+                编辑选中的 personal Prompt
+              {:else}
+                创建新的 personal Prompt
+              {/if}
+            </h3>
+          </div>
+
+          {#if selectedRecord}
+            <span class="editor-panel__selection">当前预览：{selectedRecord.asset.title}</span>
+          {/if}
+        </div>
+
+        {#if formError}
+          <p class="editor-panel__error" role="alert">{formError}</p>
+        {/if}
+
+        <PersonalAssetForm
+          asset={editorAsset}
+          editableSource="personal"
+          {submitting}
+          onSubmit={submitPersonalPrompt}
+          onCancel={cancelEditor}
+        />
+      </section>
     </section>
   </section>
+
+  <DeleteAssetDialog
+    open={deleteDialogOpen}
+    assetTitle={selectedRecord?.asset.title ?? ''}
+    source={selectedRecord?.source ?? 'personal'}
+    busy={deleting}
+    onConfirm={confirmDeleteSelectedPrompt}
+    onCancel={() => {
+      deleteDialogOpen = false;
+    }}
+  />
 </main>
