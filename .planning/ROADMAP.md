@@ -52,7 +52,7 @@ Deliver a lightweight, reliable launcher flow for ChatGPT / Gemini / Claude wher
 
 **Goal:** Deliver a dedicated Prompt Assets workspace where users can browse official prompts by Pack/Level, preview full content, manage personal prompts locally, and search across both official and personal assets without crossing into ownership/versioning scope.
 
-- **Plans:** 4 plans
+- **Plans:** 1/4 plans executed
 
 Plans:
 - [ ] 02-01-PLAN.md — Establish the prompt asset schema, local storage boundary, and options-page shell
@@ -122,7 +122,7 @@ Plans:
 | Phase | Plans | Summaries | Status |
 |------|-------|-----------|--------|
 | 01-launch-injection | 3 | 3 | Complete (2026-03-13) |
-| 02-prompt-assets | 4 | 0 | Planned |
+| 02-prompt-assets | 4 | 1 | In Progress |
 
 ---
 *Roadmap created: 2026-03-13*

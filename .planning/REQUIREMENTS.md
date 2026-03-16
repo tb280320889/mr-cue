@@ -15,9 +15,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Prompt Assets
 
-- [ ] **ASST-01**: User can browse official prompts grouped by Pack and Level (`Lite`, `Full`, `Pro`)
+- [x] **ASST-01**: User can browse official prompts grouped by Pack and Level (`Lite`, `Full`, `Pro`)
 - [ ] **ASST-02**: User can preview full prompt content before injection
-- [ ] **ASST-03**: User can create, edit, and delete personal prompt assets in the asset page
+- [x] **ASST-03**: User can create, edit, and delete personal prompt assets in the asset page
 - [ ] **ASST-04**: User can search personal and official prompts by title, trigger, and tags
 
 ### Ownership & Versioning

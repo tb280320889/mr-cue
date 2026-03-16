@@ -1,15 +1,25 @@
 # Planning State
 
-**Updated:** 2026-03-13
+**Updated:** 2026-03-16
 **Mode:** `yolo`
 **Depth:** `quick`
 
 ## Current Position
 
-- **Current Phase:** `01-launch-injection`
-- **Current Plan:** `03` / `03`
-- **Last Completed:** `01-02-PLAN.md`
-- **Progress:** [██████████] 100%
+- **Current Phase:** `02-prompt-assets`
+- **Current Plan:** 3
+- **Total Plans in Phase:** 4
+- **Status:** Ready to execute
+- **Last Completed:** `02-01-PLAN.md`
+- **Last Activity:** 2026-03-16
+- **Last Activity Description:** Completed 02-prompt-assets-01-PLAN.md
+- **Progress:** [██████░░░░] 57%
+
+## Performance Metrics
+
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| Phase 02-prompt-assets P01 | 8 min | 3 tasks | 12 files |
 
 ## Execution Snapshot
 
@@ -20,6 +30,9 @@
 - 已完成 P1 启动器集成闭环：launcher UI、content 入口触发注入串联、成功反馈与失败重试流程回归测试。
 - 已生成执行总结：`.planning/phases/01-launch-injection/01-03-SUMMARY.md`。
 - 要求状态已更新：`LAUN-01`、`LAUN-02`、`LAUN-03` 标记完成。
+- 已完成 P2 资产基础设施：共享 Prompt schema、versioned personal/UI storage、独立 options 页壳层。
+- 已生成执行总结：`.planning/phases/02-prompt-assets/02-prompt-assets-01-SUMMARY.md`。
+- 要求状态已更新：`ASST-01`、`ASST-03` 标记完成。
 
 ## Decisions
 
@@ -31,6 +44,9 @@
 - [Phase 01]: content main 统一编排触发判定、launcher 挂载、注入执行与反馈，避免多入口分裂
 - [Phase 01]: 失败反馈采用 Toast + 内联错误双通道，并绑定 selectedPromptId/searchQuery/listScrollOffset 持久化
 - [Phase 01]: 注入成功后默认关闭 launcher 并恢复输入焦点，注入层始终 didAutoSend=false
+- [Phase 02-prompt-assets]: Prompt Assets 正式落在 options 页面，避免继续耦合 popup 与 content launcher。
+- [Phase 02-prompt-assets]: 官方与个人 Prompt 共享同一套 schema，但 personal assets 与 UI 偏好分离为两个 versioned storage item。
+- [Phase 02-prompt-assets]: extension 通过 workspace 依赖直接复用 @mr-cue/shared，避免复制 schema 或匿名对象漂移。
 
 ## Blockers
 
@@ -38,14 +54,14 @@
 
 ## Artifacts
 
-- Created: `.planning/phases/01-launch-injection/01-01-SUMMARY.md`, `.planning/phases/01-launch-injection/01-02-SUMMARY.md`, `.planning/phases/01-launch-injection/01-03-SUMMARY.md`
-- Updated: `.planning/REQUIREMENTS.md` (`LAUN-01`, `LAUN-02`, `LAUN-03` completed)
-- Updated: `.planning/ROADMAP.md` (phase 01 plan progress)
+- Created: `.planning/phases/01-launch-injection/01-01-SUMMARY.md`, `.planning/phases/01-launch-injection/01-02-SUMMARY.md`, `.planning/phases/01-launch-injection/01-03-SUMMARY.md`, `.planning/phases/02-prompt-assets/02-prompt-assets-01-SUMMARY.md`
+- Updated: `.planning/REQUIREMENTS.md` (`LAUN-01`, `LAUN-02`, `LAUN-03`, `ASST-01`, `ASST-03` completed)
+- Updated: `.planning/ROADMAP.md` (phase 01 complete, phase 02 plan progress 1/4)
 
 ## Session
 
-- **Stopped At:** Phase 02 context gathered
+- **Stopped At:** Completed 02-prompt-assets-01-PLAN.md
 - **Resume From:** `None`
 
 ---
-*State recorded: 2026-03-13*
+*State recorded: 2026-03-16*
