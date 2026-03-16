@@ -1,8 +1,18 @@
-export type PromptLevel = 'lite' | 'full' | 'pro';
+export {
+  PROMPT_LANGUAGES,
+  PROMPT_LEVELS,
+  PROMPT_PACKS,
+  PROMPT_SOURCES,
+  isPromptLevel,
+  isPromptPack,
+  isPromptSource,
+} from './prompt-assets';
 
-export interface PromptAsset {
-  id: string;
-  title: string;
-  level: PromptLevel;
-  lang: 'zh-CN' | 'en';
-}
+export type {
+  PromptAsset,
+  PromptAssetRecord,
+  PromptLanguage,
+  PromptLevel,
+  PromptPack,
+  PromptSource,
+} from './prompt-assets';
