@@ -10,6 +10,7 @@
     type PromptPack,
   } from '@mr-cue/shared';
 
+  import AssetGroupList from '../../features/prompt-assets/components/AssetGroupList.svelte';
   import AssetPreviewPane from '../../features/prompt-assets/components/AssetPreviewPane.svelte';
   import DeleteAssetDialog from '../../features/prompt-assets/components/DeleteAssetDialog.svelte';
   import PersonalAssetForm from '../../features/prompt-assets/components/PersonalAssetForm.svelte';
@@ -20,7 +21,11 @@
     type PersonalPromptDraft,
   } from '../../features/prompt-assets/commands';
   import { OFFICIAL_PROMPT_CATALOG } from '../../features/prompt-assets/official-catalog';
-  import { buildAssetRecords, selectPreviewAsset } from '../../features/prompt-assets/selectors';
+  import {
+    buildAssetRecords,
+    groupOfficialAssets,
+    selectPreviewAsset,
+  } from '../../features/prompt-assets/selectors';
   import { searchAssets } from '../../features/prompt-assets/search';
   import { personalPromptAssets, promptAssetsUiState } from '../../features/prompt-assets/storage';
 
@@ -29,7 +34,7 @@
     records: PromptAssetRecord[];
   }
 
-  interface PackSection {
+  interface PersonalPackSection {
     pack: PromptPack;
     total: number;
     levels: LevelSection[];
@@ -63,7 +68,8 @@
 
   const allRecords = $derived(buildAssetRecords(OFFICIAL_PROMPT_CATALOG, personalAssets));
   const filteredRecords = $derived(searchAssets(allRecords, searchQuery));
-  const groupedRecords = $derived(groupRecords(filteredRecords));
+  const officialGroups = $derived(groupOfficialAssets(filteredRecords));
+  const personalGroupedRecords = $derived(groupPersonalRecords(filteredRecords));
   const selectedRecord = $derived(selectPreviewAsset(filteredRecords, selectedAssetId));
   const activeSelectedId = $derived(selectedRecord?.asset.id ?? null);
   const personalCount = $derived(allRecords.filter((record) => record.source === 'personal').length);
@@ -77,9 +83,11 @@
     selectedRecord ? `${packLabels[selectedRecord.asset.pack]} · ${levelLabels[selectedRecord.asset.level]}` : '未选中',
   );
 
-  function groupRecords(records: readonly PromptAssetRecord[]): PackSection[] {
+  function groupPersonalRecords(records: readonly PromptAssetRecord[]): PersonalPackSection[] {
     return PROMPT_PACKS.map((pack) => {
-      const packRecords = records.filter((record) => record.asset.pack === pack);
+      const packRecords = records.filter(
+        (record) => record.source === 'personal' && record.asset.pack === pack,
+      );
 
       return {
         pack,
@@ -88,7 +96,7 @@
           level,
           records: packRecords.filter((record) => record.asset.level === level),
         })),
-      } satisfies PackSection;
+      } satisfies PersonalPackSection;
     }).filter((section) => section.total > 0);
   }
 
@@ -318,7 +326,7 @@
           <h3>Prompt Assets 初始化失败</h3>
           <p>{loadError}</p>
         </article>
-      {:else if groupedRecords.length === 0}
+      {:else if officialGroups.length === 0 && personalGroupedRecords.length === 0}
         <article class="state-card state-card--empty" aria-live="polite">
           <h3>没有找到匹配的 Prompt 资产</h3>
           <p>请尝试其他关键词，或一键清空搜索重新查看全部 official / personal 结果。</p>
@@ -331,59 +339,88 @@
         </article>
       {:else}
         <div class="catalog-list" aria-label="Prompt asset records grouped by pack and level">
-          {#each groupedRecords as packSection (packSection.pack)}
-            <section class="pack-section" aria-labelledby={`pack-${packSection.pack}`}>
-              <header class="pack-section__header">
+          {#if officialGroups.length > 0}
+            <section class="catalog-section" aria-labelledby="official-catalog-heading">
+              <header class="catalog-section__header">
                 <div>
-                  <p class="pack-section__eyebrow">Pack</p>
-                  <h3 id={`pack-${packSection.pack}`}>{packLabels[packSection.pack]}</h3>
+                  <p class="pack-section__eyebrow">Official source</p>
+                  <h3 id="official-catalog-heading">官方 Prompt 按 Pack / Level 浏览</h3>
                 </div>
-                <span class="pack-section__count">{packSection.total} 条结果</span>
+                <span class="pack-section__count">
+                  {officialGroups.reduce((total, group) => total + group.records.length, 0)} 条结果
+                </span>
               </header>
 
-              {#each packSection.levels as levelSection (levelSection.level)}
-                {#if levelSection.records.length > 0}
-                  <section class="level-group" aria-label={`${packLabels[packSection.pack]} ${levelLabels[levelSection.level]}`}>
-                    <div class="level-group__header">
-                      <h4>{levelLabels[levelSection.level]}</h4>
-                      <span>{levelSection.records.length}</span>
+              <AssetGroupList groups={officialGroups} selectedAssetId={activeSelectedId} onSelect={selectRecord} />
+            </section>
+          {/if}
+
+          {#if personalGroupedRecords.length > 0}
+            <section class="catalog-section" aria-labelledby="personal-catalog-heading">
+              <header class="catalog-section__header">
+                <div>
+                  <p class="pack-section__eyebrow">Personal source</p>
+                  <h3 id="personal-catalog-heading">个人 Prompt 按 Pack / Level 浏览</h3>
+                </div>
+                <span class="pack-section__count">
+                  {personalGroupedRecords.reduce((total, group) => total + group.total, 0)} 条结果
+                </span>
+              </header>
+
+              {#each personalGroupedRecords as packSection (packSection.pack)}
+                <section class="pack-section" aria-labelledby={`personal-pack-${packSection.pack}`}>
+                  <header class="pack-section__header">
+                    <div>
+                      <p class="pack-section__eyebrow">Pack</p>
+                      <h3 id={`personal-pack-${packSection.pack}`}>{packLabels[packSection.pack]}</h3>
                     </div>
+                    <span class="pack-section__count">{packSection.total} 条结果</span>
+                  </header>
 
-                    <div class="asset-list" role="list">
-                      {#each levelSection.records as record (record.asset.id)}
-                        <button
-                          class={[
-                            'asset-card',
-                            record.asset.id === activeSelectedId && 'asset-card--selected',
-                            record.source === 'personal' && 'asset-card--personal',
-                          ]}
-                          type="button"
-                          aria-pressed={record.asset.id === activeSelectedId}
-                          onclick={() => selectRecord(record.asset.id)}
-                        >
-                          <div class="asset-card__topline">
-                            <span class={['source-badge', record.source === 'personal' && 'source-badge--personal']}>
-                              {record.source === 'official' ? 'Official' : 'Personal'}
-                            </span>
-                            <span class="asset-card__trigger">{record.asset.trigger}</span>
-                          </div>
+                  {#each packSection.levels as levelSection (levelSection.level)}
+                    {#if levelSection.records.length > 0}
+                      <section class="level-group" aria-label={`${packLabels[packSection.pack]} ${levelLabels[levelSection.level]}`}>
+                        <div class="level-group__header">
+                          <h4>{levelLabels[levelSection.level]}</h4>
+                          <span>{levelSection.records.length}</span>
+                        </div>
 
-                          <strong class="asset-card__title">{record.asset.title}</strong>
-                          <span class="asset-card__description">{record.asset.description}</span>
+                        <div class="asset-list" role="list">
+                          {#each levelSection.records as record (record.asset.id)}
+                            <button
+                              class={[
+                                'asset-card',
+                                'asset-card--personal',
+                                record.asset.id === activeSelectedId && 'asset-card--selected',
+                              ]}
+                              type="button"
+                              aria-pressed={record.asset.id === activeSelectedId}
+                              aria-label={`${packLabels[record.asset.pack]} · ${levelLabels[record.asset.level]} · ${record.asset.title}`}
+                              onclick={() => selectRecord(record.asset.id)}
+                            >
+                              <div class="asset-card__topline">
+                                <span class="source-badge source-badge--personal">Personal</span>
+                                <span class="asset-card__trigger">{record.asset.trigger}</span>
+                              </div>
 
-                          <div class="asset-card__meta">
-                            <span>{packLabels[record.asset.pack]}</span>
-                            <span>{levelLabels[record.asset.level]}</span>
-                            <span>{record.asset.tags.join(' · ')}</span>
-                          </div>
-                        </button>
-                      {/each}
-                    </div>
-                  </section>
-                {/if}
+                              <strong class="asset-card__title">{record.asset.title}</strong>
+                              <span class="asset-card__description">{record.asset.description}</span>
+
+                              <div class="asset-card__meta">
+                                <span>{packLabels[record.asset.pack]}</span>
+                                <span>{levelLabels[record.asset.level]}</span>
+                                <span>{record.asset.tags.join(' · ')}</span>
+                              </div>
+                            </button>
+                          {/each}
+                        </div>
+                      </section>
+                    {/if}
+                  {/each}
+                </section>
               {/each}
             </section>
-          {/each}
+          {/if}
         </div>
       {/if}
     </aside>

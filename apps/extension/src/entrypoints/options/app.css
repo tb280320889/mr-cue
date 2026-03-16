@@ -123,7 +123,9 @@ select:focus-visible {
 .panel h2,
 .panel h3,
 .pack-section h3,
+.pack-section h4,
 .level-group h4,
+.level-group h5,
 .state-card h3 {
   margin: 0;
 }
@@ -251,6 +253,18 @@ select:focus-visible {
   gap: 18px;
 }
 
+.catalog-section {
+  display: grid;
+  gap: 14px;
+}
+
+.catalog-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .pack-section {
   display: grid;
   gap: 14px;
@@ -289,6 +303,11 @@ select:focus-visible {
 }
 
 .level-group h4 {
+  color: #e2e8f0;
+  font-size: 15px;
+}
+
+.level-group h5 {
   color: #e2e8f0;
   font-size: 15px;
 }

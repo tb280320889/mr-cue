@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PromptPack } from '@mr-cue/shared';
+  import type { PromptLevel, PromptPack } from '@mr-cue/shared';
 
   import type { OfficialAssetGroup } from '../selectors';
 
@@ -16,6 +16,12 @@
     design: 'Design',
     diagnose: 'Diagnose',
     refine: 'Refine',
+  };
+
+  const levelLabels: Record<PromptLevel, string> = {
+    lite: 'Lite',
+    full: 'Full',
+    pro: 'Pro',
   };
 
   function handleSelect(assetId: string): void {
@@ -35,9 +41,9 @@
       </header>
 
       {#each group.levels as levelGroup (levelGroup.level)}
-        <section class="level-group" aria-label={`${packLabels[group.pack]} ${levelGroup.level}`}>
+        <section class="level-group" aria-label={`${packLabels[group.pack]} ${levelLabels[levelGroup.level]}`}>
           <div class="level-group__title-row">
-            <h3>{levelGroup.level.toUpperCase()}</h3>
+            <h3>{levelLabels[levelGroup.level]}</h3>
             <span>{levelGroup.records.length}</span>
           </div>
 
@@ -52,6 +58,8 @@
                     record.asset.id === selectedAssetId && 'asset-item--selected',
                   ]}
                   type="button"
+                  aria-pressed={record.asset.id === selectedAssetId}
+                  aria-label={`${packLabels[group.pack]} · ${levelLabels[levelGroup.level]} · ${record.asset.title}`}
                   onclick={() => handleSelect(record.asset.id)}
                 >
                   <span class="asset-item__title">{record.asset.title}</span>
