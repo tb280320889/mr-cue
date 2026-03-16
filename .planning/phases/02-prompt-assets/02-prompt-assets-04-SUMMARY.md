@@ -66,7 +66,7 @@ Each task was committed atomically:
 1. **Task 1: 在 options 页面整合浏览、预览、CRUD 与搜索闭环** - `3e33e16` (feat)
 2. **Task 2: 用端到端测试锁定资产页关键用户路径** - `8b3a3ed` (test)
 
-**Plan metadata:** TO_BE_FILLED_AFTER_DOCS_COMMIT (docs: complete plan)
+**Plan metadata:** `a19cbf9` (docs: complete plan)
 
 ## Files Created/Modified
 - `apps/extension/src/entrypoints/options/App.svelte` - Prompt Assets 主工作区，统一驱动 official 浏览、双源搜索、选中预览与 personal CRUD 状态
