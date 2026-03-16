@@ -75,4 +75,15 @@ describe('searchAssets', () => {
 
     expect(result).toEqual([]);
   });
+
+  it('精确 title 命中优先于前缀 trigger 命中', () => {
+    const records = [
+      createRecord({ id: 'trigger-prefix', title: 'Prompt Index', trigger: 'strategy-deep-dive' }),
+      createRecord({ id: 'title-exact', title: 'Strategy', trigger: '/other', source: 'personal', readonly: false }),
+    ];
+
+    const result = searchAssets(records, 'strategy');
+
+    expect(result.map((record) => record.asset.id)).toEqual(['title-exact', 'trigger-prefix']);
+  });
 });

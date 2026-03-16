@@ -123,4 +123,51 @@ describe('personal prompt commands', () => {
     expect(deleted).toBe(true);
     expect(storageState.assets.map((asset) => asset.id)).toEqual(['personal-1']);
   });
+
+  it('删除不存在的 personal asset 时返回 false 且不改写 storage', async () => {
+    storageState.assets = [
+      {
+        id: 'personal-1',
+        title: 'Keep',
+        pack: 'understand',
+        level: 'lite',
+        lang: 'zh-CN',
+        description: '',
+        body: 'A',
+        trigger: '/keep',
+        aliases: [],
+        tags: [],
+        updatedAt: '2026-03-16T12:00:00.000Z',
+      },
+    ];
+
+    const deleted = await deletePersonalPrompt('personal-missing');
+
+    expect(deleted).toBe(false);
+    expect(storageState.assets.map((asset) => asset.id)).toEqual(['personal-1']);
+    expect(storageState.setValue).not.toHaveBeenCalled();
+  });
+
+  it('创建时会清洗空白、去重 tags 与 aliases', async () => {
+    const created = await createPersonalPrompt({
+      title: '  Whitespace Trim  ',
+      pack: 'design',
+      level: 'pro',
+      lang: 'en',
+      description: '  concise summary  ',
+      body: '  Detailed body  ',
+      trigger: '  /trim-me  ',
+      aliases: [' alt-one ', 'alt-one', ''],
+      tags: [' design ', 'design', 'workflow '],
+    });
+
+    expect(created).toMatchObject({
+      title: 'Whitespace Trim',
+      description: 'concise summary',
+      body: 'Detailed body',
+      trigger: '/trim-me',
+      aliases: ['alt-one'],
+      tags: ['design', 'workflow'],
+    });
+  });
 });
