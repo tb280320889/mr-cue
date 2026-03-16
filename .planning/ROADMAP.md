@@ -33,48 +33,58 @@ Deliver a lightweight, reliable launcher flow for ChatGPT / Gemini / Claude wher
 
 | Phase | Derived from Requirements Group | Requirement IDs |
 |------|----------------------------------|-----------------|
-| P1: Launch & Injection | Launch & Injection | LAUN-01, LAUN-02, LAUN-03 |
-| P2: Prompt Assets | Prompt Assets | ASST-01, ASST-02, ASST-03, ASST-04 |
-| P3: Ownership & Versioning | Ownership & Versioning | OWNR-01, OWNR-02, OWNR-03, OWNR-04 |
-| P4: Trigger Management | Trigger Management | TRIG-01, TRIG-02, TRIG-03 |
-| P5: Backup & Recovery | Backup & Recovery | BKUP-01, BKUP-02, BKUP-03 |
-| P6: Language Support | Language Support | LANG-01, LANG-02, LANG-03 |
+| Phase 01: Launch & Injection | Launch & Injection | LAUN-01, LAUN-02, LAUN-03 |
+| Phase 02: Prompt Assets | Prompt Assets | ASST-01, ASST-02, ASST-03, ASST-04 |
+| Phase 03: Ownership & Versioning | Ownership & Versioning | OWNR-01, OWNR-02, OWNR-03, OWNR-04 |
+| Phase 04: Trigger Management | Trigger Management | TRIG-01, TRIG-02, TRIG-03 |
+| Phase 05: Backup & Recovery | Backup & Recovery | BKUP-01, BKUP-02, BKUP-03 |
+| Phase 06: Language Support | Language Support | LANG-01, LANG-02, LANG-03 |
 
 ## Phase Success Criteria (Observable User Behaviors)
 
-### P1: Launch & Injection
+### Phase 01: Launch & Injection
 
 - User opens launcher via configured trigger or shortcut on ChatGPT, Gemini, and Claude pages.
 - User injects selected prompt into active input area with one action.
 - User sees clear injection failure feedback and retries without losing selected prompt.
 
-### P2: Prompt Assets
+### Phase 02: Prompt Assets
+
+**Goal:** Deliver a dedicated Prompt Assets workspace where users can browse official prompts by Pack/Level, preview full content, manage personal prompts locally, and search across both official and personal assets without crossing into ownership/versioning scope.
+
+- **Plans:** 4 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — Establish the prompt asset schema, local storage boundary, and options-page shell
+- [ ] 02-02-PLAN.md — Build official prompt catalog browsing and full preview components
+- [ ] 02-03-PLAN.md — Add personal prompt CRUD modules and cross-source search logic
+- [ ] 02-04-PLAN.md — Integrate the Prompt Assets page and verify the end-to-end user flows
 
 - User browses official prompts grouped by `Pack` and `Level` (`Lite`, `Full`, `Pro`).
 - User previews full prompt content before injection.
 - User creates, edits, and deletes personal prompts from the asset page.
 - User searches personal and official prompts by title, trigger, and tags.
 
-### P3: Ownership & Versioning
+### Phase 03: Ownership & Versioning
 
 - User receives automatic `My Copy` on first edit of an official prompt.
 - User receives automatic `My Copy` on first official trigger modification.
 - User observes `My Copy` remains unchanged after official prompt updates.
 - User sets default launch version (`Official` or `My Copy`) per prompt.
 
-### P4: Trigger Management
+### Phase 04: Trigger Management
 
 - User sets one primary trigger per prompt and sees saved value persist.
 - User sets a small alias list per prompt and sees aliases persist.
 - User is blocked from saving conflicting trigger/alias and sees resolution guidance.
 
-### P5: Backup & Recovery
+### Phase 05: Backup & Recovery
 
 - User exports personal prompt assets to a local backup file containing schema version.
 - User imports a valid backup file and recovers personal prompt assets.
 - User gets validation errors for malformed/incompatible backup files before import.
 
-### P6: Language Support
+### Phase 06: Language Support
 
 - User uses official prompts in `zh-CN`.
 - User uses official prompts in `en`.
@@ -112,6 +122,7 @@ Deliver a lightweight, reliable launcher flow for ChatGPT / Gemini / Claude wher
 | Phase | Plans | Summaries | Status |
 |------|-------|-----------|--------|
 | 01-launch-injection | 3 | 3 | Complete (2026-03-13) |
+| 02-prompt-assets | 4 | 0 | Planned |
 
 ---
 *Roadmap created: 2026-03-13*
