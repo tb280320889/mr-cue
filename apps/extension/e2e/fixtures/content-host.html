@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MR-Cue E2E Fixture</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 24px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 140px;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>content fixture</h1>
+    <form id="chat-form">
+      <textarea id="chat-input" aria-label="chat-input"></textarea>
+      <button type="submit" id="send-btn">发送</button>
+    </form>
+    <p id="submit-count" aria-label="submit-count">0</p>
+
+    <script>
+      const form = document.getElementById('chat-form');
+      const counter = document.getElementById('submit-count');
+      let count = 0;
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        count += 1;
+        counter.textContent = String(count);
+      });
+    </script>
+  </body>
+</html>

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { injectPrompt } from '../core/inject/injector';
 import { shouldOpen } from '../core/launch/trigger-detector';
 import type { ActiveInputHandle, InjectionUiState } from '../core/inject/types';
+import { shouldSyncScrollPosition } from '../ui/launcher/scroll-guard';
 
 const resolveActiveInputMock = vi.hoisted(() => vi.fn());
 
@@ -10,7 +11,9 @@ vi.mock('../core/inject/active-input', () => ({
   resolveActiveInput: resolveActiveInputMock
 }));
 
-function createHandle(initialText: string): ActiveInputHandle {
+type TestHandle = ActiveInputHandle & { __focusCount: number };
+
+function createHandle(initialText: string): TestHandle {
   let text = initialText;
   let caret = initialText.length;
   let focusCount = 0;
@@ -33,7 +36,7 @@ function createHandle(initialText: string): ActiveInputHandle {
     get __focusCount() {
       return focusCount;
     }
-  } as ActiveInputHandle & { __focusCount: number };
+  } as TestHandle;
 }
 
 describe('launcher flow', () => {
@@ -141,5 +144,11 @@ describe('launcher flow', () => {
     expect(result.autoRetried).toBe(true);
     expect(result.didAutoSend).toBe(false);
     expect(retryHandle.__focusCount).toBeGreaterThan(0);
+  });
+
+  it('滚动同步仅在偏移变化时触发，避免打开 launcher 后进入滚动回写循环', () => {
+    expect(shouldSyncScrollPosition(88, 88)).toBe(false);
+    expect(shouldSyncScrollPosition(88, 88.2)).toBe(false);
+    expect(shouldSyncScrollPosition(88, 90)).toBe(true);
   });
 });

@@ -5,7 +5,7 @@
 
 ## Milestone & TRD Scope
 
-- Current milestone context: `M0` planning baseline (roadmap and traceability ready)
+- Current milestone context: `Phase 0` planning baseline (roadmap and traceability ready)
 - TRD scope for this roadmap: v1 requirement set (`LAUN-*`, `ASST-*`, `OWNR-*`, `TRIG-*`, `BKUP-*`, `LANG-*`)
 
 ## Goal

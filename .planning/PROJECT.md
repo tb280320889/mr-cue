@@ -35,12 +35,12 @@ Prompt Launcher 是一个面向 ChatGPT / Gemini / Claude 的极简 Chrome 扩�
 
 ## Context
 
-- 当前仓库已有明确产品文档体系：`docs/gsd-01-product-charter.md`、`docs/gsd-03-prompt-asset-rules.md`、`docs/gsd-04-roadmap-m0-mx.md`。
+- 当前仓库已有明确产品文档体系：`docs/local-AIDP/core/01-项目总览.md`、`docs/local-AIDP/core/06-业务规则与关键对象.md`、`docs/local-AIDP/core/05-范围与边界.md`。
 - 产品边界已经较清晰：不是重平台，而是围绕高频调用效率与 Prompt 资产保护的轻量扩展。
 - 当前规则主轴：`Pack × Level × Version`，其中 `Official / My Copy` 是资产主权核心。
 - 首阶段关键用户价值：10 秒理解用途，1 分钟完成首次成功调用；老用户形成肌肉记忆。
 - 触发策略走最小复杂度路线：冲突直接提示修改，不建立复杂优先级系统。
-- 路线图基线已定义 `M0~MX`，后续规划需严格对齐里程碑验收口径。
+- 路线图基线已切换为 `Phase 0..7`，后续规划需严格对齐阶段验收口径（历史 `M0~MX` 仅作对照）。
 
 ## Constraints
 

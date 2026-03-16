@@ -26,7 +26,7 @@ Teams model prompt identity with a single key (`id`) and forget to separate `ver
 - Bug reports like “my custom prompt changed after update”.
 
 **Phase to address:**
-`M0` (rule freeze), `M1` (schema design), `M3` (asset behavior tests), `MX` (regression monitoring)
+`Phase 0` (rule freeze), `Phase 1` (schema design), `Phase 3` (asset behavior tests), `Phase 7` (regression monitoring)
 
 ---
 
@@ -50,7 +50,7 @@ Projects try to “smartly auto-resolve” collisions instead of enforcing expli
 - Different behavior between popup launch and inline slash launch.
 
 **Phase to address:**
-`M0` (rule boundary), `M1` (asset constraints), `M3` (conflict UX + validation)
+`Phase 0` (rule boundary), `Phase 1` (asset constraints), `Phase 3` (conflict UX + validation)
 
 ---
 
@@ -74,7 +74,7 @@ Selectors and injection behavior are hardcoded directly in feature logic instead
 - “Works on ChatGPT but not Gemini/Claude” churn after minor UI updates.
 
 **Phase to address:**
-`M2` (architecture), `M4` (multi-site hardening), `MX` (drift fixes)
+`Phase 2` (architecture), `Phase 4` (multi-site hardening), `Phase 7` (drift fixes)
 
 ---
 
@@ -170,7 +170,7 @@ Everything is put in `storage.sync` to “get sync for free” despite strict qu
 - Imported assets disappear or partially save.
 
 **Phase to address:**
-`M3` (data layer implementation), `M4` (reliability hardening)
+`Phase 3` (data layer implementation), `Phase 4` (reliability hardening)
 
 ---
 
@@ -194,7 +194,7 @@ Import/export is treated as raw JSON dump/restore without migration or validatio
 - Restore success rate depends on extension version parity.
 
 **Phase to address:**
-`M3` (feature implementation), `M4` (migration and compatibility tests), `MX` (ongoing schema evolution)
+`Phase 3` (feature implementation), `Phase 4` (migration and compatibility tests), `Phase 7` (ongoing schema evolution)
 
 ---
 
@@ -329,20 +329,20 @@ How roadmap phases should address these pitfalls.
 
 | Pitfall | Prevention Phase | Verification |
 |---------|------------------|--------------|
-| `My Copy` overwrite risk | `M0`, `M1`, `M3` | Automated test: official refresh leaves all `my_copy` fields unchanged |
-| Trigger priority complexity | `M0`, `M1`, `M3` | Save/import fails on conflicts; no hidden priority fields in schema |
-| DOM-coupled injection fragility | `M2`, `M4` | Per-site adapter tests pass for composer locate/insert/focus |
-| Timing/event model mismatch | `M2`, `M4` | Integration tests validate insert recognized by host submit flow |
-| MV3 worker lifecycle failures | `M2`, `M3` | Post-idle restart smoke test passes without manual reload |
-| Permission overreach | `M2`, `M5`, `M6` | Permission diff checklist approved before release tag |
-| Storage quota misuse | `M3`, `M4` | Load test shows no quota/write-limit errors under edit/import scenarios |
-| Import/export schema drift | `M3`, `M4`, `MX` | Backward compatibility test imports previous-version backup successfully |
-| Language identity drift | `M1`, `M3` | Locale variants share canonical prompt identity in storage and UI |
-| Remote logic policy violation | `M2`, `M5`, `M6` | Static scan confirms no remote code execution/eval paths |
+| `My Copy` overwrite risk | `Phase 0`, `Phase 1`, `Phase 3` | Automated test: official refresh leaves all `my_copy` fields unchanged |
+| Trigger priority complexity | `Phase 0`, `Phase 1`, `Phase 3` | Save/import fails on conflicts; no hidden priority fields in schema |
+| DOM-coupled injection fragility | `Phase 2`, `Phase 4` | Per-site adapter tests pass for composer locate/insert/focus |
+| Timing/event model mismatch | `Phase 2`, `Phase 4` | Integration tests validate insert recognized by host submit flow |
+| MV3 worker lifecycle failures | `Phase 2`, `Phase 3` | Post-idle restart smoke test passes without manual reload |
+| Permission overreach | `Phase 2`, `Phase 5`, `Phase 6` | Permission diff checklist approved before release tag |
+| Storage quota misuse | `Phase 3`, `Phase 4` | Load test shows no quota/write-limit errors under edit/import scenarios |
+| Import/export schema drift | `Phase 3`, `Phase 4`, `Phase 7` | Backward compatibility test imports previous-version backup successfully |
+| Language identity drift | `Phase 1`, `Phase 3` | Locale variants share canonical prompt identity in storage and UI |
+| Remote logic policy violation | `Phase 2`, `Phase 5`, `Phase 6` | Static scan confirms no remote code execution/eval paths |
 
 ## Sources
 
-- Internal baseline: `docs/gsd-01-product-charter.md`, `docs/gsd-03-prompt-asset-rules.md`, `docs/gsd-04-roadmap-m0-mx.md`, `.planning/PROJECT.md` (HIGH)
+- Internal baseline: `docs/local-AIDP/README.md`, `docs/local-AIDP/core/05-范围与边界.md`, `docs/local-AIDP/core/06-业务规则与关键对象.md`, `docs/local-AIDP/core/10-验收标准.md`, `.planning/PROJECT.md` (HIGH)
 - Chrome Extensions: Service worker lifecycle (HIGH) — https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle
 - Chrome Extensions: Content scripts (HIGH) — https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts
 - Chrome Extensions: Declare permissions (HIGH) — https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions

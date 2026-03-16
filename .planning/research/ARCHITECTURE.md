@@ -290,7 +290,7 @@ await repo.updateMyCopy(promptId, patch);
 - WXT docs — Entrypoints: https://wxt.dev/guide/essentials/entrypoints.html
 - WXT docs — Storage: https://wxt.dev/guide/essentials/storage.html
 - WXT docs — Messaging: https://wxt.dev/guide/essentials/messaging.html
-- Project docs: `docs/gsd-01-product-charter.md`, `docs/gsd-03-prompt-asset-rules.md`, `docs/gsd-04-roadmap-m0-mx.md`, `docs/gsd-06-technical-architecture.md`
+- Project docs: `docs/local-AIDP/README.md`, `docs/local-AIDP/core/01-项目总览.md`, `docs/local-AIDP/core/06-业务规则与关键对象.md`, `docs/local-AIDP/core/07-关键流程与状态流.md`, `docs/local-AIDP/core/08-技术约束与工程约定.md`
 
 ## Quality Gate Check
 

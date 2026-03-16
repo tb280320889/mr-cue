@@ -151,7 +151,7 @@ Phases with standard patterns (skip research-phase):
 ### Primary (HIGH confidence)
 - Chrome Extensions official docs — MV3 service workers, content scripts, messaging, storage, permissions.
 - WXT official docs (`wxt.dev`) — entrypoints, storage, messaging, framework guidance.
-- Project internal baselines — `docs/gsd-01-product-charter.md`, `docs/gsd-03-prompt-asset-rules.md`, `docs/gsd-04-roadmap-m0-mx.md`.
+- Project internal baselines — `docs/local-AIDP/README.md`, `docs/local-AIDP/core/01-项目总览.md`, `docs/local-AIDP/core/05-范围与边界.md`, `docs/local-AIDP/core/06-业务规则与关键对象.md`, `docs/local-AIDP/core/10-验收标准.md`.
 - npm registries for pinned stack versions — `wxt`, `@wxt-dev/module-svelte`, `svelte`, `typescript`, `@wxt-dev/storage`, `vitest`, `@playwright/test`.
 
 ### Secondary (MEDIUM confidence)

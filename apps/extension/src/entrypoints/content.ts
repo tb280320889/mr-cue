@@ -7,6 +7,9 @@ import type { InjectionResult, InjectionTrigger, InjectionUiState } from '../cor
 import { shouldOpen } from '../core/launch/trigger-detector';
 import Launcher from '../ui/launcher/Launcher.svelte';
 import { launcherStore } from '../ui/launcher/store';
+import { createRequestId, exportEventsAsJson, logEvent } from '../testing/observability/logger';
+import { startMswWorker } from '../testing/observability/msw-worker';
+import { initSentry, captureError } from '../testing/observability/sentry';
 
 interface PromptSeed {
   id: string;
@@ -29,6 +32,9 @@ export interface FlowOutcome {
 }
 
 const DEFAULT_TRIGGER = '/cue';
+const BASE_MATCHES = ['*://chatgpt.com/*', '*://chat.openai.com/*', '*://gemini.google.com/*', '*://claude.ai/*'];
+const E2E_MATCHES = ['http://127.0.0.1:4173/*', 'http://localhost:4173/*'];
+const CONTENT_MATCHES = import.meta.env.WXT_PUBLIC_E2E ? [...BASE_MATCHES, ...E2E_MATCHES] : BASE_MATCHES;
 const PROMPTS: PromptSeed[] = [
   {
     id: 'p1-lite-brief',
@@ -125,12 +131,32 @@ export function resolveFlowOutcome(result: InjectionResult): FlowOutcome {
 }
 
 export default defineContentScript({
-  matches: ['*://chatgpt.com/*', '*://chat.openai.com/*', '*://gemini.google.com/*', '*://claude.ai/*'],
+  matches: CONTENT_MATCHES,
   main() {
+    initSentry('content');
+    void startMswWorker();
+
     const adapter = resolveAdapter(window.location.href);
     if (!adapter) {
+      logEvent({
+        entrypoint: 'content',
+        action: 'resolve-adapter',
+        step: 'failed',
+        level: 'warn',
+        requestId: createRequestId('adapter'),
+        payloadSummary: window.location.href
+      });
       return;
     }
+
+    logEvent({
+      entrypoint: 'content',
+      action: 'resolve-adapter',
+      step: 'succeeded',
+      level: 'info',
+      requestId: createRequestId('adapter'),
+      payloadSummary: window.location.hostname
+    });
 
     let lastFocusedEditable: HTMLElement | null = null;
     let toastTimer: number | null = null;
@@ -192,9 +218,27 @@ export default defineContentScript({
     };
 
     const openLauncherBy = (source: 'shortcut' | 'trigger') => {
+      const requestId = createRequestId(`open-${source}`);
+      logEvent({
+        entrypoint: 'content',
+        action: 'open-launcher',
+        step: 'started',
+        level: 'info',
+        requestId,
+        payloadSummary: source
+      });
+
       const inputState = detectAdapterInputState(window.location.href, document);
       if (inputState.status === 'unsupported') {
         launcherStore.showToast('error', inputState.reason);
+        logEvent({
+          entrypoint: 'content',
+          action: 'open-launcher',
+          step: 'failed',
+          level: 'warn',
+          requestId,
+          payloadSummary: inputState.reason
+        });
         return;
       }
 
@@ -206,14 +250,35 @@ export default defineContentScript({
       if (inputState.status === 'supported-unfocused') {
         launcherStore.setInlineError(inputState.focusHint, false);
         launcherStore.showToast('error', inputState.focusHint);
+        logEvent({
+          entrypoint: 'content',
+          action: 'open-launcher',
+          step: 'waiting',
+          level: 'info',
+          requestId,
+          payloadSummary: inputState.focusHint
+        });
         return;
       }
 
       lastFocusedEditable = inputState.element as HTMLElement;
       launcherStore.clearInlineError();
+      logEvent({
+        entrypoint: 'content',
+        action: 'open-launcher',
+        step: 'succeeded',
+        level: 'info',
+        requestId,
+        payloadSummary: source
+      });
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'l') {
+        const dump = exportEventsAsJson();
+        console.log('[mr-cue][event-dump]', dump);
+      }
+
       if (event.key === 'Escape' && get(launcherStore).isOpen) {
         launcherStore.close();
         if (lastFocusedEditable) {
@@ -267,6 +332,14 @@ export default defineContentScript({
         openLauncherBy('trigger');
       }
     };
+
+    window.addEventListener('error', (event) => {
+      captureError(event.error ?? event.message, { source: 'window.onerror' });
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+      captureError(event.reason, { source: 'window.unhandledrejection' });
+    });
 
     document.addEventListener('focusin', onFocusIn, true);
     document.addEventListener('keydown', onKeyDown, true);

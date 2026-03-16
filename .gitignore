@@ -7,6 +7,9 @@ node_modules/
 # Build outputs
 dist/
 .output/
+.tmp/
+test-results/
+playwright-report/
 
 # Env files
 .env

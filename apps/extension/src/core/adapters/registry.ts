@@ -1,9 +1,10 @@
 import { chatgptAdapter } from './chatgpt';
 import { claudeAdapter } from './claude';
+import { e2eFixtureAdapter } from './e2e-fixture';
 import { geminiAdapter } from './gemini';
 import type { AdapterInputState, SiteAdapter } from './types';
 
-const ADAPTERS: readonly SiteAdapter[] = [chatgptAdapter, geminiAdapter, claudeAdapter];
+const ADAPTERS: readonly SiteAdapter[] = [chatgptAdapter, geminiAdapter, claudeAdapter, e2eFixtureAdapter];
 
 export function resolveAdapter(urlLike: string | URL): SiteAdapter | null {
   const url = typeof urlLike === 'string' ? new URL(urlLike) : urlLike;

@@ -2,6 +2,7 @@
   import { onMount, tick } from 'svelte';
 
   import type { InjectionTrigger } from '../../core/inject/types';
+  import { shouldSyncScrollPosition } from './scroll-guard';
   import { LAUNCHER_RETRY_ACTION_LABEL } from './messages';
   import { launcherStore } from './store';
 
@@ -11,33 +12,44 @@
     body: string;
   }
 
-  export let prompts: LauncherPromptItem[] = [];
-  export let onInject: (prompt: LauncherPromptItem, trigger?: InjectionTrigger) => void;
-  export let onRequestClose: () => void;
-
-  let listEl: HTMLDivElement | null = null;
-
-  $: activePrompt = prompts.find((item) => item.id === $launcherStore.selectedPromptId) ?? null;
-  $: filteredPrompts = prompts.filter((item) => {
-    const normalized = $launcherStore.searchQuery.trim().toLowerCase();
-    if (!normalized) {
-      return true;
-    }
-    return item.title.toLowerCase().includes(normalized);
-  });
-
-  $: if ($launcherStore.isOpen) {
-    tick().then(() => {
-      if (listEl) {
-        listEl.scrollTop = $launcherStore.listScrollOffset;
-      }
-    });
+  interface Props {
+    prompts?: LauncherPromptItem[];
+    onInject: (prompt: LauncherPromptItem, trigger?: InjectionTrigger) => void;
+    onRequestClose: () => void;
   }
 
+  let { prompts = [], onInject, onRequestClose }: Props = $props();
+
+  const activePrompt = $derived(prompts.find((item) => item.id === $launcherStore.selectedPromptId) ?? null);
+  const filteredPrompts = $derived.by(() =>
+    prompts.filter((item) => {
+      const normalized = $launcherStore.searchQuery.trim().toLowerCase();
+      if (!normalized) {
+        return true;
+      }
+      return item.title.toLowerCase().includes(normalized);
+    })
+  );
+
   onMount(() => {
+    const unsubscribe = launcherStore.subscribe((state) => {
+      if (!state.isOpen) {
+        return;
+      }
+
+      tick().then(() => {
+        const listEl = document.querySelector<HTMLDivElement>('.launcher__list');
+        if (listEl && shouldSyncScrollPosition(listEl.scrollTop, state.listScrollOffset)) {
+          listEl.scrollTop = state.listScrollOffset;
+        }
+      });
+    });
+
     if (!$launcherStore.selectedPromptId && prompts.length > 0) {
       launcherStore.setSelectedPromptId(prompts[0].id);
     }
+
+    return unsubscribe;
   });
 
   function handleSelectPrompt(promptId: string): void {
@@ -55,7 +67,7 @@
   <div class="launcher" role="dialog" aria-label="Prompt Launcher" aria-modal="true">
     <header class="launcher__header">
       <strong>Prompt Launcher</strong>
-      <button class="launcher__close" type="button" on:click={onRequestClose}>Esc</button>
+      <button class="launcher__close" type="button" onclick={onRequestClose}>Esc</button>
     </header>
 
     <input
@@ -63,13 +75,12 @@
       type="text"
       placeholder="搜索 Prompt"
       value={$launcherStore.searchQuery}
-      on:input={(event) => launcherStore.setSearchQuery((event.currentTarget as HTMLInputElement).value)}
+      oninput={(event) => launcherStore.setSearchQuery((event.currentTarget as HTMLInputElement).value)}
     />
 
     <div
       class="launcher__list"
-      bind:this={listEl}
-      on:scroll={(event) => launcherStore.setListScrollOffset((event.currentTarget as HTMLDivElement).scrollTop)}
+      onscroll={(event) => launcherStore.setListScrollOffset((event.currentTarget as HTMLDivElement).scrollTop)}
     >
       {#if filteredPrompts.length === 0}
         <p class="launcher__empty">未找到匹配 Prompt。</p>
@@ -79,7 +90,7 @@
             class:selected={item.id === $launcherStore.selectedPromptId}
             class="launcher__item"
             type="button"
-            on:click={() => handleSelectPrompt(item.id)}
+            onclick={() => handleSelectPrompt(item.id)}
           >
             {item.title}
           </button>
@@ -91,7 +102,7 @@
       <div class="launcher__error" role="alert">
         <p>{$launcherStore.inlineError}</p>
         {#if $launcherStore.canManualRetry}
-          <button type="button" class="launcher__retry" on:click={() => handleInject('manual')}>
+          <button type="button" class="launcher__retry" onclick={() => handleInject('manual')}>
             {LAUNCHER_RETRY_ACTION_LABEL}
           </button>
         {/if}
@@ -99,7 +110,7 @@
     {/if}
 
     <footer class="launcher__actions">
-      <button type="button" class="launcher__inject" on:click={() => handleInject('initial')} disabled={!activePrompt}>
+      <button type="button" class="launcher__inject" onclick={() => handleInject('initial')} disabled={!activePrompt}>
         一键注入
       </button>
     </footer>
