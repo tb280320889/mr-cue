@@ -9,11 +9,11 @@
 - **Current Phase:** `02-prompt-assets`
 - **Current Plan:** 4
 - **Total Plans in Phase:** 4
-- **Status:** Ready to execute
-- **Last Completed:** `02-02-PLAN.md`
+- **Status:** Phase complete — ready for verification
+- **Last Completed:** `02-03-PLAN.md`
 - **Last Activity:** 2026-03-16
-- **Last Activity Description:** Completed 02-prompt-assets-02-PLAN.md
-- **Progress:** [███████░░░] 71%
+- **Last Activity Description:** Completed 02-prompt-assets-03-PLAN.md
+- **Progress:** [█████████░] 86%
 
 ## Performance Metrics
 
@@ -21,6 +21,7 @@
 |-------|-------|-------|----------|
 | Phase 02-prompt-assets P01 | 8 min | 3 tasks | 12 files |
 | Phase 02-prompt-assets P02 | 5 min | 3 tasks | 6 files |
+| Phase 02-prompt-assets P03 | 14 min | 3 tasks | 6 files |
 
 ## Execution Snapshot
 
@@ -37,6 +38,9 @@
 - 已完成 P2 官方浏览闭环：静态 official catalog、Pack/Level 分组 selector、完整正文预览组件与回归单测。
 - 已生成执行总结：`.planning/phases/02-prompt-assets/02-prompt-assets-02-SUMMARY.md`。
 - 要求状态已更新：`ASST-02` 标记完成。
+- 已完成 P2 个人资产与搜索领域层：personal CRUD commands、可复用表单/删除确认组件、跨 official/personal 相关性搜索与回归单测。
+- 已生成执行总结：`.planning/phases/02-prompt-assets/02-prompt-assets-03-SUMMARY.md`。
+- 要求状态已更新：`ASST-04` 标记完成（`ASST-03` 已在此前计划中完成并保持完成状态）。
 
 ## Decisions
 
@@ -54,6 +58,8 @@
 - [Phase 02-prompt-assets]: 官方 Prompt catalog 采用源码静态常量模块，确保浏览内容稳定且不会在会话中被意外改写
 - [Phase 02-prompt-assets]: 官方浏览派生逻辑集中为纯 selector，统一控制 Pack 与 Level 顺序并为后续搜索与 CRUD 复用
 - [Phase 02-prompt-assets]: 预览组件仅负责完整正文与元信息展示，不在本计划内耦合注入动作
+- [Phase 02-prompt-assets]: 个人 Prompt CRUD 仅写入 personalPromptAssets，official catalog 在表单与删除流程中保持只读边界。
+- [Phase 02-prompt-assets]: 统一搜索采用 title > trigger > tags 权重，并在同分时保持原始顺序稳定。
 
 ## Blockers
 
@@ -61,13 +67,13 @@
 
 ## Artifacts
 
-- Created: `.planning/phases/01-launch-injection/01-01-SUMMARY.md`, `.planning/phases/01-launch-injection/01-02-SUMMARY.md`, `.planning/phases/01-launch-injection/01-03-SUMMARY.md`, `.planning/phases/02-prompt-assets/02-prompt-assets-01-SUMMARY.md`, `.planning/phases/02-prompt-assets/02-prompt-assets-02-SUMMARY.md`, `.planning/phases/02-prompt-assets/deferred-items.md`
-- Updated: `.planning/REQUIREMENTS.md` (`LAUN-01`, `LAUN-02`, `LAUN-03`, `ASST-01`, `ASST-02`, `ASST-03` completed)
-- Updated: `.planning/ROADMAP.md` (phase 01 complete, phase 02 plan progress 2/4)
+- Created: `.planning/phases/01-launch-injection/01-01-SUMMARY.md`, `.planning/phases/01-launch-injection/01-02-SUMMARY.md`, `.planning/phases/01-launch-injection/01-03-SUMMARY.md`, `.planning/phases/02-prompt-assets/02-prompt-assets-01-SUMMARY.md`, `.planning/phases/02-prompt-assets/02-prompt-assets-02-SUMMARY.md`, `.planning/phases/02-prompt-assets/02-prompt-assets-03-SUMMARY.md`, `.planning/phases/02-prompt-assets/deferred-items.md`
+- Updated: `.planning/REQUIREMENTS.md` (`LAUN-01`, `LAUN-02`, `LAUN-03`, `ASST-01`, `ASST-02`, `ASST-03`, `ASST-04` completed)
+- Updated: `.planning/ROADMAP.md` (phase 01 complete, phase 02 plan progress 3/4)
 
 ## Session
 
-- **Stopped At:** Completed 02-prompt-assets-02-PLAN.md
+- **Stopped At:** Completed 02-03-PLAN.md
 - **Resume From:** `None`
 
 ---
