@@ -25,6 +25,9 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "postinstall": "wxt prepare"
   },
+  "dependencies": {
+    "@mr-cue/shared": "workspace:*"
+  },
   "devDependencies": {
     "@playwright/test": "^1.58.2",
     "@sentry/browser": "^10.43.0",

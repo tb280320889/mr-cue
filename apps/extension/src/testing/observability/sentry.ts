@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/browser';
 
 let initialized = false;
 
-export type ObservabilityEntrypoint = 'popup' | 'content' | 'background';
+export type ObservabilityEntrypoint = 'popup' | 'content' | 'background' | 'options';
 
 export function initSentry(entrypoint: ObservabilityEntrypoint): void {
   if (initialized) return;
