@@ -34,20 +34,21 @@ test.describe('prompt assets workspace', () => {
       await page.goto(await getOptionsPageUrl(context));
 
       await expect(page.getByRole('heading', { name: /在一个 options 工作区里完成官方浏览、统一搜索、全文预览与 personal CRUD/i })).toBeVisible();
+      await expect(page.getByRole('heading', { name: '官方 Prompt 按 Pack / Level 浏览' })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Understand', exact: true })).toBeVisible();
-      await page.getByRole('button', { name: /Understand · Lite/i }).click();
+      await page.getByRole('button', { name: /Understand · Lite · Understand · Lite/i }).click();
       await expect(page.getByRole('heading', { name: 'Understand · Lite' })).toBeVisible();
       await expect(page.getByText('你现在是我的 Understand 助手。')).toBeVisible();
 
       const searchInput = page.getByLabel('搜索 Prompt 资产');
       await searchInput.fill('understand');
-      await expect(page.getByRole('button', { name: /Understand · Lite/i })).toBeVisible();
-      await expect(page.getByRole('button', { name: /Design · Lite/i })).toBeHidden();
+      await expect(page.getByRole('button', { name: /Understand · Lite · Understand · Lite/i })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Design · Lite · Design · Lite/i })).toHaveCount(0);
 
       await searchInput.fill('no-such-prompt');
       await expect(page.getByRole('heading', { name: '没有找到匹配的 Prompt 资产' })).toBeVisible();
       await page.getByRole('button', { name: '清空搜索并恢复全部结果' }).click();
-      await expect(page.getByRole('button', { name: /Understand · Lite/i })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Understand · Lite · Understand · Lite/i })).toBeVisible();
 
       await page.getByRole('button', { name: '新建个人 Prompt' }).first().click();
       await page.getByLabel('标题').fill('Root Cause Drilldown');
@@ -62,15 +63,28 @@ test.describe('prompt assets workspace', () => {
 
       await expect(page.getByRole('button', { name: /Root Cause Drilldown/i })).toBeVisible();
       await expect(page.getByText('请先拆解症状，再列出可能根因与验证步骤。')).toBeVisible();
+      await expect(page.getByRole('heading', { name: '个人 Prompt 按 Pack / Level 浏览' })).toBeVisible();
+
+      await page.getByRole('button', { name: '编辑当前 Personal Prompt' }).click();
+      await page.getByLabel('标题').fill('Root Cause Deep Dive');
+      await page.getByLabel('Prompt 正文').fill('请先整理症状，再分层验证最可能的根因。');
+      await page.getByRole('button', { name: '保存个人 Prompt' }).click();
+
+      await expect(page.getByRole('button', { name: /Root Cause Deep Dive/i })).toBeVisible();
+      await expect(page.getByText('请先整理症状，再分层验证最可能的根因。')).toBeVisible();
+
+      await searchInput.fill('understand');
+      await page.getByRole('button', { name: /Understand · Lite · Understand · Lite/i }).click();
+      await expect(page.getByText('你现在是我的 Understand 助手。')).toBeVisible();
 
       await searchInput.fill('root cause');
-      await expect(page.getByRole('button', { name: /Root Cause Drilldown/i })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Root Cause Deep Dive/i })).toBeVisible();
 
       await page.getByRole('button', { name: '删除当前 Personal Prompt' }).click();
       await page.getByRole('button', { name: '确认删除' }).click();
 
       await expect(page.getByRole('heading', { name: '没有找到匹配的 Prompt 资产' })).toBeVisible();
-      await expect(page.getByRole('button', { name: /Root Cause Drilldown/i })).toBeHidden();
+      await expect(page.getByRole('button', { name: /Root Cause Deep Dive/i })).toHaveCount(0);
     } finally {
       await context.close().catch(() => undefined);
     }

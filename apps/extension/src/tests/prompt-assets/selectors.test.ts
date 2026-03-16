@@ -24,6 +24,22 @@ describe('prompt asset selectors', () => {
     expect(groups[0]?.levels.every((group) => group.records.length === 1)).toBe(true);
   });
 
+  it('ignores personal records when grouping official assets', () => {
+    const personalAsset = {
+      ...OFFICIAL_PROMPT_CATALOG[0],
+      id: 'personal-understand-lite',
+      title: 'Personal Understand Lite',
+      trigger: '/personal-understand',
+    };
+
+    const records = buildAssetRecords(OFFICIAL_PROMPT_CATALOG, [personalAsset]);
+    const groups = groupOfficialAssets(records);
+
+    expect(groups).toHaveLength(4);
+    expect(groups.flatMap((group) => group.records).every((record) => record.source === 'official')).toBe(true);
+    expect(groups.flatMap((group) => group.records).some((record) => record.asset.id === personalAsset.id)).toBe(false);
+  });
+
   it('returns an empty grouped structure for empty input', () => {
     expect(groupOfficialAssets([])).toEqual([]);
   });
