@@ -10,6 +10,10 @@ const storageState = vi.hoisted(() => ({
   }),
 }));
 
+const ownershipState = vi.hoisted(() => ({
+  ensureMyCopyForEdit: vi.fn(async (_officialId: string) => 'personal-forked-id'),
+}));
+
 vi.mock('../../features/prompt-assets/storage', () => ({
   personalPromptAssets: {
     getValue: storageState.getValue,
@@ -17,9 +21,14 @@ vi.mock('../../features/prompt-assets/storage', () => ({
   },
 }));
 
+vi.mock('../../features/prompt-assets/ownership', () => ({
+  ensureMyCopyForEdit: ownershipState.ensureMyCopyForEdit,
+}));
+
 import {
   createPersonalPrompt,
   deletePersonalPrompt,
+  updatePromptForWorkspace,
   updatePersonalPrompt,
 } from '../../features/prompt-assets/commands';
 
@@ -28,6 +37,8 @@ describe('personal prompt commands', () => {
     storageState.assets = [];
     storageState.getValue.mockClear();
     storageState.setValue.mockClear();
+    ownershipState.ensureMyCopyForEdit.mockClear();
+    ownershipState.ensureMyCopyForEdit.mockResolvedValue('personal-forked-id');
   });
 
   it('新增 personal asset 后可从 storage 读回', async () => {
@@ -169,5 +180,68 @@ describe('personal prompt commands', () => {
       aliases: ['alt-one'],
       tags: ['design', 'workflow'],
     });
+  });
+
+  it('编辑 official 正文时通过统一 fork-on-write 路由到 personal copy', async () => {
+    storageState.assets = [
+      {
+        id: 'personal-forked-id',
+        originOfficialId: 'official-understand-lite',
+        title: 'Forked Prompt',
+        pack: 'understand',
+        level: 'lite',
+        lang: 'zh-CN',
+        description: 'forked',
+        body: 'old body',
+        trigger: '/old-trigger',
+        aliases: [],
+        tags: ['official'],
+        updatedAt: '2026-03-16T12:00:00.000Z',
+      },
+    ];
+
+    const result = await updatePromptForWorkspace({
+      id: 'official-understand-lite',
+      source: 'official',
+      changes: {
+        body: 'updated from official edit',
+      },
+    });
+
+    expect(ownershipState.ensureMyCopyForEdit).toHaveBeenCalledWith('official-understand-lite');
+    expect(result.forkedFromOfficial).toBe(true);
+    expect(result.editedId).toBe('personal-forked-id');
+    expect(result.asset.body).toBe('updated from official edit');
+    expect(storageState.assets[0]?.body).toBe('updated from official edit');
+  });
+
+  it('编辑 official trigger 同样复用 fork-on-write，不走第二套分支', async () => {
+    storageState.assets = [
+      {
+        id: 'personal-forked-id',
+        originOfficialId: 'official-understand-lite',
+        title: 'Forked Prompt',
+        pack: 'understand',
+        level: 'lite',
+        lang: 'zh-CN',
+        description: 'forked',
+        body: 'body',
+        trigger: '/old-trigger',
+        aliases: [],
+        tags: ['official'],
+        updatedAt: '2026-03-16T12:00:00.000Z',
+      },
+    ];
+
+    await updatePromptForWorkspace({
+      id: 'official-understand-lite',
+      source: 'official',
+      changes: {
+        trigger: '/new-trigger',
+      },
+    });
+
+    expect(ownershipState.ensureMyCopyForEdit).toHaveBeenCalledTimes(1);
+    expect(storageState.assets[0]?.trigger).toBe('/new-trigger');
   });
 });
