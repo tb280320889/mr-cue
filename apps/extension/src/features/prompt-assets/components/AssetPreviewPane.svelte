@@ -5,9 +5,11 @@
 
   interface Props {
     record?: PromptAssetRecord | null;
+    editingSource?: 'official' | 'personal' | null;
+    currentLaunchSource?: 'official' | 'personal' | null;
   }
 
-  let { record = null }: Props = $props();
+  let { record = null, editingSource = null, currentLaunchSource = null }: Props = $props();
 
   const packLabels: Record<PromptPack, string> = {
     understand: 'Understand',
@@ -29,6 +31,12 @@
       </div>
       <div class="preview-pane__badges" aria-label="Prompt metadata badges">
         <span>{record.source === 'official' ? 'Official' : 'Personal'}</span>
+        {#if editingSource === record.source}
+          <span class="preview-pane__badge--editing">当前编辑</span>
+        {/if}
+        {#if currentLaunchSource === record.source}
+          <span class="preview-pane__badge--active">当前生效</span>
+        {/if}
         <span>{record.asset.lang}</span>
         <span>{record.readonly ? 'Readonly' : 'Editable'}</span>
       </div>
@@ -124,6 +132,16 @@
     border-radius: 999px;
     padding: 6px 10px;
     font-size: 0.875rem;
+  }
+
+  .preview-pane__badge--editing {
+    color: #9a3412;
+    background: #ffedd5;
+  }
+
+  .preview-pane__badge--active {
+    color: #065f46;
+    background: #d1fae5;
   }
 
   .preview-pane__meta {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PromptLevel, PromptPack } from '@mr-cue/shared';
+  import type { PromptAssetRecord, PromptLevel, PromptPack } from '@mr-cue/shared';
 
   import type { OfficialAssetGroup } from '../selectors';
 
@@ -7,9 +7,15 @@
     groups?: OfficialAssetGroup[];
     selectedAssetId?: string | null;
     onSelect?: (assetId: string) => void;
+    isCurrentLaunchVersion?: (record: PromptAssetRecord) => boolean;
   }
 
-  let { groups = [], selectedAssetId = null, onSelect }: Props = $props();
+  let {
+    groups = [],
+    selectedAssetId = null,
+    onSelect,
+    isCurrentLaunchVersion,
+  }: Props = $props();
 
   const packLabels: Record<PromptPack, string> = {
     understand: 'Understand',
@@ -62,7 +68,12 @@
                   aria-label={`${packLabels[group.pack]} · ${levelLabels[levelGroup.level]} · ${record.asset.title}`}
                   onclick={() => handleSelect(record.asset.id)}
                 >
-                  <span class="asset-item__title">{record.asset.title}</span>
+                  <span class="asset-item__title">
+                    {record.asset.title}
+                    {#if isCurrentLaunchVersion?.(record)}
+                      <span class="asset-item__active">当前生效</span>
+                    {/if}
+                  </span>
                   <span class="asset-item__meta">{record.asset.description}</span>
                   <span class="asset-item__foot">
                     <span>{record.asset.trigger}</span>
@@ -122,6 +133,24 @@
   .asset-item__title {
     margin: 0;
     color: #102a43;
+  }
+
+  .asset-item__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .asset-item__active {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #075985;
+    background: #bae6fd;
   }
 
   .asset-list {

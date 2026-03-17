@@ -17,7 +17,7 @@
   import {
     createPersonalPrompt,
     deletePersonalPrompt,
-    updatePersonalPrompt,
+    updatePromptForWorkspace,
     type PersonalPromptDraft,
   } from '../../features/prompt-assets/commands';
   import { OFFICIAL_PROMPT_CATALOG } from '../../features/prompt-assets/official-catalog';
@@ -27,7 +27,12 @@
     selectPreviewAsset,
   } from '../../features/prompt-assets/selectors';
   import { searchAssets } from '../../features/prompt-assets/search';
-  import { personalPromptAssets, promptAssetsUiState } from '../../features/prompt-assets/storage';
+  import {
+    personalPromptAssets,
+    promptAssetsUiState,
+    promptLaunchVersionPrefs,
+  } from '../../features/prompt-assets/storage';
+  import { resolvePreferredVersion, resolvePromptIdentity } from '../../features/prompt-assets/versioning';
 
   interface LevelSection {
     level: PromptLevel;
@@ -65,6 +70,8 @@
   let submitting = $state(false);
   let deleting = $state(false);
   let deleteDialogOpen = $state(false);
+  let ownershipNotice = $state('');
+  let launchVersionPrefs = $state<Record<string, 'official' | 'my-copy'>>({});
 
   const allRecords = $derived(buildAssetRecords(OFFICIAL_PROMPT_CATALOG, personalAssets));
   const filteredRecords = $derived(searchAssets(allRecords, searchQuery));
@@ -75,10 +82,13 @@
   const personalCount = $derived(allRecords.filter((record) => record.source === 'personal').length);
   const officialCount = OFFICIAL_PROMPT_CATALOG.length;
   const canClearSearch = $derived(searchQuery.trim().length > 0);
-  const editorAsset = $derived(
-    editorMode === 'edit' && selectedRecord?.source === 'personal' ? selectedRecord.asset : null,
+  const editorAsset = $derived(editorMode === 'edit' && selectedRecord ? selectedRecord.asset : null);
+  const isEditingPersonal = $derived(
+    editorMode === 'edit' && selectedRecord?.source === 'personal',
   );
-  const isEditingPersonal = $derived(editorMode === 'edit' && selectedRecord?.source === 'personal');
+  const isEditingOfficial = $derived(
+    editorMode === 'edit' && selectedRecord?.source === 'official',
+  );
   const visibleSelectionLabel = $derived(
     selectedRecord ? `${packLabels[selectedRecord.asset.pack]} · ${levelLabels[selectedRecord.asset.level]}` : '未选中',
   );
@@ -105,9 +115,10 @@
 
     async function loadWorkspace(): Promise<void> {
       try {
-        const [storedPersonalAssets, storedUiState] = await Promise.all([
+        const [storedPersonalAssets, storedUiState, storedLaunchVersionPrefs] = await Promise.all([
           personalPromptAssets.getValue(),
           promptAssetsUiState.getValue(),
+          promptLaunchVersionPrefs.getValue(),
         ]);
 
         if (disposed) {
@@ -117,6 +128,7 @@
         personalAssets = [...storedPersonalAssets];
         searchQuery = storedUiState.searchQuery;
         selectedAssetId = storedUiState.selectedAssetId;
+        launchVersionPrefs = storedLaunchVersionPrefs;
       } catch (error) {
         if (!disposed) {
           loadError = error instanceof Error ? error.message : 'Prompt Assets 页面初始化失败。';
@@ -153,48 +165,75 @@
 
     selectedAssetId = assetId;
     formError = '';
+    ownershipNotice = '';
     editorMode = nextRecord?.source === 'personal' ? 'edit' : 'create';
   }
 
   function startCreatingPersonalPrompt(): void {
     formError = '';
+    ownershipNotice = '';
     editorMode = 'create';
   }
 
   function startEditingSelectedPrompt(): void {
-    if (selectedRecord?.source !== 'personal') {
+    if (!selectedRecord) {
       return;
     }
 
     formError = '';
+    ownershipNotice = '';
     editorMode = 'edit';
   }
 
   function clearSearch(): void {
     searchQuery = '';
     formError = '';
+    ownershipNotice = '';
   }
 
   function cancelEditor(): void {
     formError = '';
+    ownershipNotice = '';
     editorMode = selectedRecord?.source === 'personal' ? 'edit' : 'create';
+  }
+
+  function isCurrentLaunchVersion(record: PromptAssetRecord): boolean {
+    const identity = resolvePromptIdentity(record.asset);
+    const preferredVersion = resolvePreferredVersion(identity, launchVersionPrefs);
+
+    if (preferredVersion === 'my-copy') {
+      const hasMyCopy = personalAssets.some((asset) => resolvePromptIdentity(asset) === identity);
+      if (hasMyCopy) {
+        return record.source === 'personal' && resolvePromptIdentity(record.asset) === identity;
+      }
+    }
+
+    return record.source === 'official' && resolvePromptIdentity(record.asset) === identity;
   }
 
   async function submitPersonalPrompt(payload: PersonalPromptDraft): Promise<void> {
     formError = '';
+    ownershipNotice = '';
     submitting = true;
 
     try {
-      if (editorMode === 'edit' && selectedRecord?.source === 'personal') {
-        const updatedAsset = await updatePersonalPrompt({
+      if (editorMode === 'edit' && selectedRecord) {
+        const result = await updatePromptForWorkspace({
           id: selectedRecord.asset.id,
+          source: selectedRecord.source,
           changes: payload,
         });
 
-        personalAssets = personalAssets.map((asset) =>
-          asset.id === updatedAsset.id ? updatedAsset : asset,
-        );
-        selectedAssetId = updatedAsset.id;
+        const existed = personalAssets.some((asset) => asset.id === result.asset.id);
+        personalAssets = existed
+          ? personalAssets.map((asset) => (asset.id === result.asset.id ? result.asset : asset))
+          : [...personalAssets, result.asset];
+        selectedAssetId = result.editedId;
+        editorMode = 'edit';
+
+        if (result.forkedFromOfficial) {
+          ownershipNotice = '已创建 My Copy，Official 不受影响。后续编辑将持续作用于该 My Copy。';
+        }
       } else {
         const createdAsset = await createPersonalPrompt(payload);
         personalAssets = [...personalAssets, createdAsset];
@@ -351,7 +390,12 @@
                 </span>
               </header>
 
-              <AssetGroupList groups={officialGroups} selectedAssetId={activeSelectedId} onSelect={selectRecord} />
+              <AssetGroupList
+                groups={officialGroups}
+                selectedAssetId={activeSelectedId}
+                onSelect={selectRecord}
+                isCurrentLaunchVersion={isCurrentLaunchVersion}
+              />
             </section>
           {/if}
 
@@ -400,6 +444,9 @@
                             >
                               <div class="asset-card__topline">
                                 <span class="source-badge source-badge--personal">Personal</span>
+                                {#if isCurrentLaunchVersion(record)}
+                                  <span class="source-badge source-badge--active">当前生效</span>
+                                {/if}
                                 <span class="asset-card__trigger">{record.asset.trigger}</span>
                               </div>
 
@@ -441,9 +488,9 @@
             type="button"
             class="ghost-action"
             onclick={startEditingSelectedPrompt}
-            disabled={selectedRecord?.source !== 'personal'}
+            disabled={!selectedRecord}
           >
-            编辑当前 Personal Prompt
+            编辑当前 Prompt
           </button>
 
           <button
@@ -463,7 +510,11 @@
           <p>数据加载完成后，左侧当前选中资产会自动同步到右侧预览与编辑区。</p>
         </article>
       {:else}
-        <AssetPreviewPane record={selectedRecord} />
+        <AssetPreviewPane
+          record={selectedRecord}
+          editingSource={editorMode === 'edit' ? selectedRecord?.source ?? null : null}
+          currentLaunchSource={selectedRecord && isCurrentLaunchVersion(selectedRecord) ? selectedRecord.source : null}
+        />
       {/if}
 
       <section class="editor-panel" aria-labelledby="personal-editor-title">
@@ -471,7 +522,9 @@
           <div>
             <p class="panel__eyebrow">Personal workflow</p>
             <h3 id="personal-editor-title">
-              {#if isEditingPersonal}
+              {#if isEditingOfficial}
+                编辑 Official（将自动创建 My Copy）
+              {:else if isEditingPersonal}
                 编辑选中的 personal Prompt
               {:else}
                 创建新的 personal Prompt
@@ -486,6 +539,10 @@
 
         {#if formError}
           <p class="editor-panel__error" role="alert">{formError}</p>
+        {/if}
+
+        {#if ownershipNotice}
+          <p class="editor-panel__notice" role="status">{ownershipNotice}</p>
         {/if}
 
         <PersonalAssetForm
