@@ -70,6 +70,8 @@ Each task was committed atomically:
 2. **Task 2: 扩展 versioned storage 并实现版本解析纯函数** - `81f0148` (feat)
 3. **Task 3: 为版本偏好与回退规则补充单元测试** - `0075a66` (test)
 
+**Plan metadata:** `d0fedf5` (docs)
+
 ## Files Created/Modified
 - `packages/shared/src/prompt-assets.ts` - 增加 ownership/versioning 共享类型与 identity helper。
 - `packages/shared/src/index.ts` - 暴露新增 shared 类型与函数。
@@ -85,7 +87,28 @@ Each task was committed atomically:
 
 ## Deviations from Plan
 
-None - plan executed exactly as written.
+### Auto-fixed Issues
+
+**1. [Rule 3 - Blocking] gsd-tools `state advance-plan` 无法解析当前 STATE 结构**
+- **Found during:** 计划收尾状态更新
+- **Issue:** 命令报错 `Cannot parse Current Plan or Total Plans in Phase from STATE.md`，导致无法自动推进 Current Position。
+- **Fix:** 保留 gsd-tools 产出的 progress/metric/decision/session 结果，并手动更新 `STATE.md` 的 Current Position 与执行快照字段，确保与 03-01 完成状态一致。
+- **Files modified:** `.planning/STATE.md`
+- **Verification:** 再次读取 STATE.md，确认 Current Phase/Plan 与 Last Completed 已指向 03-01。
+- **Committed in:** `d0fedf5`
+
+**2. [Rule 3 - Blocking] gsd-tools `roadmap update-plan-progress` 未写入 Phase 03 行**
+- **Found during:** 计划收尾 roadmap 更新
+- **Issue:** 命令返回 success 但 ROADMAP.md 进度表未出现 `03-ownership-versioning` 行。
+- **Fix:** 手动补齐 Plan Execution Progress 表中的 Phase 03 行（3 plans / 1 summary / In Progress）。
+- **Files modified:** `.planning/ROADMAP.md`
+- **Verification:** 读取 ROADMAP.md，确认进度表包含 Phase 03 行。
+- **Committed in:** `d0fedf5`
+
+---
+
+**Total deviations:** 2 auto-fixed (2 blocking)
+**Impact on plan:** 均为文档状态同步层阻塞，不影响功能代码与测试结果。
 
 ## Issues Encountered
 
