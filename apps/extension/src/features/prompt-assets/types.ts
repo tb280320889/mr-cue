@@ -1,4 +1,14 @@
-import type { PromptAsset, PromptAssetRecord, PromptPack, PromptSource } from '@mr-cue/shared';
+import type {
+  PromptAsset,
+  PromptAssetRecord,
+  PromptLaunchVersion,
+  PromptPack,
+  PromptSource,
+} from '@mr-cue/shared';
+
+export type PromptIdentity = string;
+
+export type PromptVersionPreferenceMap = Record<PromptIdentity, PromptLaunchVersion>;
 
 export interface PromptAssetsUiState {
   searchQuery: string;
