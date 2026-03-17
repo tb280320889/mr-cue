@@ -65,7 +65,7 @@ test.describe('prompt assets workspace', () => {
       await expect(page.getByText('请先拆解症状，再列出可能根因与验证步骤。')).toBeVisible();
       await expect(page.getByRole('heading', { name: '个人 Prompt 按 Pack / Level 浏览' })).toBeVisible();
 
-      await page.getByRole('button', { name: '编辑当前 Personal Prompt' }).click();
+      await page.getByRole('button', { name: '编辑当前 Prompt' }).click();
       await page.getByLabel('标题').fill('Root Cause Deep Dive');
       await page.getByLabel('Prompt 正文').fill('请先整理症状，再分层验证最可能的根因。');
       await page.getByRole('button', { name: '保存个人 Prompt' }).click();
@@ -85,6 +85,83 @@ test.describe('prompt assets workspace', () => {
 
       await expect(page.getByRole('heading', { name: '没有找到匹配的 Prompt 资产' })).toBeVisible();
       await expect(page.getByRole('button', { name: /Root Cause Deep Dive/i })).toHaveCount(0);
+    } finally {
+      await context.close().catch(() => undefined);
+    }
+  });
+
+  test('per-prompt 默认版本独立生效，且官方更新提示按版本去重', async () => {
+    test.setTimeout(60_000);
+
+    const extensionPath = path.resolve(process.cwd(), '.output/chrome-mv3');
+    const userDataDir = path.resolve(process.cwd(), '.tmp', `prompt-assets-versioning-${Date.now()}`);
+
+    const context = await chromium.launchPersistentContext(userDataDir, {
+      headless: process.env.CI ? true : false,
+      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+    });
+
+    try {
+      const page = await context.newPage();
+      await page.goto(await getOptionsPageUrl(context));
+
+      const understandOfficialButton = page.getByRole('button', { name: /Understand · Lite · Understand · Lite/i }).first();
+      await understandOfficialButton.click();
+
+      await page.getByRole('button', { name: '编辑当前 Prompt' }).click();
+      await page.getByLabel('Prompt 正文').fill('MY COPY FROM OPTIONS');
+      await page.getByRole('button', { name: '保存个人 Prompt' }).click();
+      await expect(page.getByText('已创建 My Copy，Official 不受影响。后续编辑将持续作用于该 My Copy。')).toBeVisible();
+
+      const myCopyToggle = page.getByRole('button', { name: 'My Copy', exact: true });
+      await expect(myCopyToggle).toBeEnabled();
+      await myCopyToggle.click();
+
+      await expect(myCopyToggle).toHaveClass(/version-toggle--active/);
+
+      const designOfficialButton = page.getByRole('button', { name: /Design · Lite · Design · Lite/i }).first();
+      await designOfficialButton.click();
+      const officialToggle = page.getByRole('button', { name: 'Official', exact: true });
+      await officialToggle.click();
+      await expect(officialToggle).toHaveClass(/version-toggle--active/);
+
+      await understandOfficialButton.click();
+      await expect(page.getByRole('button', { name: 'My Copy', exact: true })).toHaveClass(/version-toggle--active/);
+
+      await page.evaluate(async () => {
+        const browserChrome = (globalThis as unknown as { chrome: any }).chrome;
+        const personalKey = 'local:promptAssets.personal';
+        const data = await browserChrome.storage.local.get(personalKey);
+        const personals = (data[personalKey] ?? []) as Array<Record<string, unknown>>;
+
+        const next = personals.map((item) => {
+          if (item.originOfficialId === 'official-understand-lite') {
+            return {
+              ...item,
+              updatedAt: '2026-03-01T00:00:00.000Z',
+            };
+          }
+          return item;
+        });
+
+        await browserChrome.storage.local.set({
+          [personalKey]: next,
+        });
+      });
+
+      await page.reload();
+      await understandOfficialButton.click();
+
+      await expect(page.getByText('该 Prompt 的 Official 版本已更新，你的 My Copy 保持不变。')).toBeVisible();
+      await page.getByRole('button', { name: '查看 Official 变化入口' }).click();
+      await expect(page.getByRole('button', { name: 'My Copy', exact: true })).toBeVisible();
+
+      await page.getByRole('button', { name: '知道了' }).click();
+      await expect(page.getByText('该 Prompt 的 Official 版本已更新，你的 My Copy 保持不变。')).toHaveCount(0);
+
+      await page.reload();
+      await understandOfficialButton.click();
+      await expect(page.getByText('该 Prompt 的 Official 版本已更新，你的 My Copy 保持不变。')).toHaveCount(0);
     } finally {
       await context.close().catch(() => undefined);
     }
