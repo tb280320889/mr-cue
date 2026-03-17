@@ -24,8 +24,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [ ] **OWNR-01**: User gets an automatic `My Copy` the first time they edit an official prompt
 - [ ] **OWNR-02**: User gets an automatic `My Copy` the first time they modify an official prompt trigger
-- [ ] **OWNR-03**: User `My Copy` is never overwritten by official updates
-- [ ] **OWNR-04**: User can set default launch version (`Official` or `My Copy`) per prompt
+- [x] **OWNR-03**: User `My Copy` is never overwritten by official updates
+- [x] **OWNR-04**: User can set default launch version (`Official` or `My Copy`) per prompt
 
 ### Trigger Management
 

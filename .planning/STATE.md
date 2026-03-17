@@ -1,19 +1,19 @@
 # Planning State
 
-**Updated:** 2026-03-16
+**Updated:** 2026-03-17
 **Mode:** `yolo`
 **Depth:** `quick`
 
 ## Current Position
 
-- **Current Phase:** 02
-- **Current Plan:** Not started
-- **Total Plans in Phase:** 5
-- **Status:** Milestone complete
-- **Last Completed:** `02-05-PLAN.md`
+- **Current Phase:** 03
+- **Current Plan:** 02
+- **Total Plans in Phase:** 3
+- **Status:** In progress
+- **Last Completed:** `03-01-PLAN.md`
 - **Last Activity:** 2026-03-17
-- **Last Activity Description:** Phase 02 complete
-- **Progress:** [██████████] 100%
+- **Last Activity Description:** Completed 03-01 ownership/versioning groundwork
+- **Progress:** [████████░░] 82%
 
 ## Performance Metrics
 
@@ -24,6 +24,7 @@
 | Phase 02-prompt-assets P03 | 14 min | 3 tasks | 6 files |
 | Phase 02-prompt-assets P04 | 10 min | 2 tasks | 4 files |
 | Phase 02-prompt-assets P05 | 10 min | 2 tasks | 5 files |
+| Phase 03 P01 | 3 min | 3 tasks | 7 files |
 
 ## Execution Snapshot
 
@@ -47,6 +48,9 @@
 - 已生成执行总结：`.planning/phases/02-prompt-assets/02-prompt-assets-04-SUMMARY.md`。
 - 已完成 P2 验证缺口收敛：official 分组浏览真实接入共享 `AssetGroupList` / `groupOfficialAssets` 链路，并由 unit + E2E 回归锁定不回退。
 - 已生成执行总结：`.planning/phases/02-prompt-assets/02-prompt-assets-05-SUMMARY.md`。
+- 已完成 P3 所有权与版本地基：`originOfficialId` 稳定 identity、per-prompt 默认版本偏好存储、缺失 My Copy 安全回退解析函数。
+- 已生成执行总结：`.planning/phases/03-ownership-versioning/03-ownership-versioning-01-SUMMARY.md`。
+- 要求状态已更新：`OWNR-03`、`OWNR-04` 标记完成。
 
 ## Decisions
 
@@ -70,6 +74,8 @@
 - [Phase 02-prompt-assets]: Prompt Assets options 页面显式申请 storage permission，保证 personal 数据写入在真实扩展运行时可用
 - [Phase 02-prompt-assets]: official 分组浏览必须直接复用 AssetGroupList 与 groupOfficialAssets，避免页面层继续分叉第二套生产实现。
 - [Phase 02-prompt-assets]: 搜索仍以 unified records 为输入，但 official 与 personal 在渲染阶段分区显示，以同时满足单一官方链路与 personal 工作区操作清晰度。
+- [Phase 03]: Prompt identity 统一锚定 originOfficialId — 避免标题/trigger 可变字段导致 ownership 绑定漂移
+- [Phase 03]: 版本解析仅做读取选择与回退信号 — 确保 official catalog 与 personal storage 的只读边界不被写回路径污染
 
 ## Blockers
 
@@ -78,13 +84,13 @@
 ## Artifacts
 
 - Created: `.planning/phases/01-launch-injection/01-01-SUMMARY.md`, `.planning/phases/01-launch-injection/01-02-SUMMARY.md`, `.planning/phases/01-launch-injection/01-03-SUMMARY.md`, `.planning/phases/02-prompt-assets/02-prompt-assets-01-SUMMARY.md`, `.planning/phases/02-prompt-assets/02-prompt-assets-02-SUMMARY.md`, `.planning/phases/02-prompt-assets/02-prompt-assets-03-SUMMARY.md`, `.planning/phases/02-prompt-assets/02-prompt-assets-04-SUMMARY.md`, `.planning/phases/02-prompt-assets/02-prompt-assets-05-SUMMARY.md`, `.planning/phases/02-prompt-assets/deferred-items.md`
-- Updated: `.planning/REQUIREMENTS.md` (`LAUN-01`, `LAUN-02`, `LAUN-03`, `ASST-01`, `ASST-02`, `ASST-03`, `ASST-04` completed)
-- Updated: `.planning/ROADMAP.md` (phase 01 complete, phase 02 plan progress 5/5)
+- Updated: `.planning/REQUIREMENTS.md` (`LAUN-01`, `LAUN-02`, `LAUN-03`, `ASST-01`, `ASST-02`, `ASST-03`, `ASST-04`, `OWNR-03`, `OWNR-04` completed)
+- Updated: `.planning/ROADMAP.md` (phase 01 complete, phase 02 plan progress 5/5, phase 03 plan progress 1/3)
 
 ## Session
 
-- **Stopped At:** Phase 03 context gathered
+- **Stopped At:** Completed 03-01-PLAN.md
 - **Resume From:** `None`
 
 ---
-*State recorded: 2026-03-16*
+*State recorded: 2026-03-17*
