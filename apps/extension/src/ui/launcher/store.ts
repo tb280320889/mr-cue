@@ -3,6 +3,11 @@ import { writable } from 'svelte/store';
 import type { InjectionFailureResult, InjectionSuccessResult, InjectionUiState } from '../../core/inject/types';
 import { toInlineErrorText, toSuccessToastText, toToastErrorText } from './messages';
 
+export interface LauncherNotice {
+  key: string;
+  message: string;
+}
+
 export interface LauncherPersistentState {
   selectedPromptId: string | null;
   searchQuery: string;
@@ -19,6 +24,7 @@ export interface LauncherState extends LauncherPersistentState {
   isOpen: boolean;
   inlineError: string | null;
   canManualRetry: boolean;
+  notices: LauncherNotice[];
   toast: LauncherToastState;
 }
 
@@ -29,6 +35,7 @@ const INITIAL_STATE: LauncherState = {
   listScrollOffset: 0,
   inlineError: null,
   canManualRetry: false,
+  notices: [],
   toast: {
     visible: false,
     kind: 'info',
@@ -72,6 +79,26 @@ function createLauncherStore() {
     },
     clearInlineError() {
       update((state) => ({ ...state, inlineError: null, canManualRetry: false }));
+    },
+    addNotice(notice: LauncherNotice) {
+      update((state) => {
+        if (state.notices.some((item) => item.key === notice.key)) {
+          return state;
+        }
+        return {
+          ...state,
+          notices: [...state.notices, notice],
+        };
+      });
+    },
+    removeNotice(key: string) {
+      update((state) => ({
+        ...state,
+        notices: state.notices.filter((item) => item.key !== key),
+      }));
+    },
+    clearNotices() {
+      update((state) => ({ ...state, notices: [] }));
     },
     showToast(kind: LauncherToastState['kind'], message: string) {
       update((state) => ({

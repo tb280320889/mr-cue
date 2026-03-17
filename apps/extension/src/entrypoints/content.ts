@@ -1,10 +1,14 @@
 import { get } from 'svelte/store';
 import { mount } from 'svelte';
+import type { PromptAsset } from '@mr-cue/shared';
 
 import { detectAdapterInputState, resolveAdapter } from '../core/adapters/registry';
 import { injectPrompt } from '../core/inject/injector';
 import type { InjectionResult, InjectionTrigger, InjectionUiState } from '../core/inject/types';
 import { shouldOpen } from '../core/launch/trigger-detector';
+import { OFFICIAL_PROMPT_CATALOG } from '../features/prompt-assets/official-catalog';
+import { personalPromptAssets, promptLaunchVersionPrefs, ownershipNoticeState } from '../features/prompt-assets/storage';
+import { resolveLaunchRecord, resolvePreferredVersion, resolvePromptIdentity } from '../features/prompt-assets/versioning';
 import Launcher from '../ui/launcher/Launcher.svelte';
 import { launcherStore } from '../ui/launcher/store';
 import { createRequestId, exportEventsAsJson, logEvent } from '../testing/observability/logger';
@@ -13,8 +17,9 @@ import { initSentry, captureError } from '../testing/observability/sentry';
 
 interface PromptSeed {
   id: string;
+  identity: string;
   title: string;
-  body: string;
+  sourceLabel?: string;
 }
 
 interface ActiveTextContext {
@@ -35,23 +40,22 @@ const DEFAULT_TRIGGER = '/cue';
 const BASE_MATCHES = ['*://chatgpt.com/*', '*://chat.openai.com/*', '*://gemini.google.com/*', '*://claude.ai/*'];
 const E2E_MATCHES = ['http://127.0.0.1:4173/*', 'http://localhost:4173/*'];
 const CONTENT_MATCHES = import.meta.env.WXT_PUBLIC_E2E ? [...BASE_MATCHES, ...E2E_MATCHES] : BASE_MATCHES;
-const PROMPTS: PromptSeed[] = [
-  {
-    id: 'p1-lite-brief',
-    title: 'Lite：快速澄清问题',
-    body: '请先复述我的问题，再给出三步可执行方案。'
-  },
-  {
-    id: 'p1-debug',
-    title: 'Lite：定位故障根因',
-    body: '请按“现象/可能原因/验证步骤/修复建议”四段输出。'
-  },
-  {
-    id: 'p1-rewrite',
-    title: 'Lite：改写润色',
-    body: '请保持原意，输出更清晰、简洁、专业的版本。'
-  }
-];
+function createLauncherPromptList(
+  officialAssets: readonly PromptAsset[],
+  personalAssets: readonly PromptAsset[],
+): PromptSeed[] {
+  return officialAssets.map((official) => {
+    const identity = resolvePromptIdentity(official);
+    const myCopyExists = personalAssets.some((asset) => resolvePromptIdentity(asset) === identity);
+
+    return {
+      id: official.id,
+      identity,
+      title: official.title,
+      sourceLabel: myCopyExists ? 'Official / My Copy' : 'Official',
+    };
+  });
+}
 
 function isShortcutPressed(event: KeyboardEvent): boolean {
   const ctrlOrMeta = event.ctrlKey || event.metaKey;
@@ -168,14 +172,58 @@ export default defineContentScript({
     mount(Launcher, {
       target: host,
       props: {
-        prompts: PROMPTS,
-        onInject: (prompt: PromptSeed, trigger?: InjectionTrigger) => {
+        prompts,
+        onInject: async (prompt: PromptSeed, trigger?: InjectionTrigger) => {
           if (lastFocusedEditable) {
             lastFocusedEditable.focus();
           }
 
+          const [latestPersonalAssets, latestPrefs, notices] = await Promise.all([
+            personalPromptAssets.getValue(),
+            promptLaunchVersionPrefs.getValue(),
+            ownershipNoticeState.getValue(),
+          ]);
+
+          const preferredVersion = resolvePreferredVersion(prompt.identity, latestPrefs);
+          const officialRecord = OFFICIAL_PROMPT_CATALOG.find((asset) => resolvePromptIdentity(asset) === prompt.identity) ?? null;
+          const myCopyRecord = latestPersonalAssets.find((asset) => resolvePromptIdentity(asset) === prompt.identity) ?? null;
+
+          const resolved = resolveLaunchRecord({
+            identity: prompt.identity,
+            preferredVersion,
+            officialRecord,
+            myCopyRecord,
+          });
+
+          if (!resolved.record) {
+            launcherStore.setInlineError('未找到可注入的 Prompt 版本，请先在 options 中检查该 Prompt。', true);
+            return;
+          }
+
+          if (resolved.correction) {
+            await promptLaunchVersionPrefs.setValue({
+              ...latestPrefs,
+              [prompt.identity]: resolved.resolvedVersion,
+            });
+
+            const existingNotices = notices[prompt.identity] ?? {};
+            if (!existingNotices[resolved.correction.noticeType]) {
+              await ownershipNoticeState.setValue({
+                ...notices,
+                [prompt.identity]: {
+                  ...existingNotices,
+                  [resolved.correction.noticeType]: new Date().toISOString(),
+                },
+              });
+              launcherStore.addNotice({
+                key: `${prompt.identity}:${resolved.correction.noticeType}`,
+                message: '默认版本已修正为 Official（该 Prompt 的 My Copy 不存在）。',
+              });
+            }
+          }
+
           const result = injectPrompt({
-            prompt: prompt.body,
+            prompt: resolved.record.body,
             contextState: resolveContextState(),
             doc: document,
             trigger: trigger ?? 'initial'
@@ -346,3 +394,4 @@ export default defineContentScript({
     document.addEventListener('input', onInput, true);
   }
 });
+    const prompts = createLauncherPromptList(OFFICIAL_PROMPT_CATALOG, []);
