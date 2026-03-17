@@ -31,9 +31,9 @@ export const promptLaunchVersionPrefs = storage.defineItem<PromptVersionPreferen
   },
 );
 
-export type OwnershipNoticeType = 'missing-my-copy-fallback';
+export type OwnershipNoticeType = 'missing-my-copy-fallback' | 'official-updated-while-my-copy-active';
 
-export type OwnershipNoticeState = Record<PromptIdentity, Record<OwnershipNoticeType, string>>;
+export type OwnershipNoticeState = Record<PromptIdentity, Partial<Record<OwnershipNoticeType, string>>>;
 
 export interface PromptVersionCorrectionSignal {
   identity: PromptIdentity;

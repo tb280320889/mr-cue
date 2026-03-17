@@ -31,6 +31,7 @@
     personalPromptAssets,
     promptAssetsUiState,
     promptLaunchVersionPrefs,
+    ownershipNoticeState,
   } from '../../features/prompt-assets/storage';
   import { resolvePreferredVersion, resolvePromptIdentity } from '../../features/prompt-assets/versioning';
 
@@ -72,6 +73,7 @@
   let deleteDialogOpen = $state(false);
   let ownershipNotice = $state('');
   let launchVersionPrefs = $state<Record<string, 'official' | 'my-copy'>>({});
+  let shownNoticeState = $state<Record<string, Record<string, string>>>({});
 
   const allRecords = $derived(buildAssetRecords(OFFICIAL_PROMPT_CATALOG, personalAssets));
   const filteredRecords = $derived(searchAssets(allRecords, searchQuery));
@@ -115,10 +117,11 @@
 
     async function loadWorkspace(): Promise<void> {
       try {
-        const [storedPersonalAssets, storedUiState, storedLaunchVersionPrefs] = await Promise.all([
+        const [storedPersonalAssets, storedUiState, storedLaunchVersionPrefs, storedNoticeState] = await Promise.all([
           personalPromptAssets.getValue(),
           promptAssetsUiState.getValue(),
           promptLaunchVersionPrefs.getValue(),
+          ownershipNoticeState.getValue(),
         ]);
 
         if (disposed) {
@@ -129,6 +132,7 @@
         searchQuery = storedUiState.searchQuery;
         selectedAssetId = storedUiState.selectedAssetId;
         launchVersionPrefs = storedLaunchVersionPrefs;
+        shownNoticeState = storedNoticeState;
       } catch (error) {
         if (!disposed) {
           loadError = error instanceof Error ? error.message : 'Prompt Assets 页面初始化失败。';
@@ -209,6 +213,119 @@
     }
 
     return record.source === 'official' && resolvePromptIdentity(record.asset) === identity;
+  }
+
+  function resolveLaunchVersionValue(record: PromptAssetRecord | null): 'official' | 'my-copy' {
+    if (!record) {
+      return 'official';
+    }
+
+    const identity = resolvePromptIdentity(record.asset);
+    const preferredVersion = resolvePreferredVersion(identity, launchVersionPrefs);
+    const hasMyCopy = personalAssets.some((asset) => resolvePromptIdentity(asset) === identity);
+
+    if (preferredVersion === 'my-copy' && hasMyCopy) {
+      return 'my-copy';
+    }
+
+    return 'official';
+  }
+
+  async function applyLaunchVersionPreference(nextVersion: 'official' | 'my-copy'): Promise<void> {
+    if (!selectedRecord) {
+      return;
+    }
+
+    const identity = resolvePromptIdentity(selectedRecord.asset);
+    const hasMyCopy = personalAssets.some((asset) => resolvePromptIdentity(asset) === identity);
+
+    if (nextVersion === 'my-copy' && !hasMyCopy) {
+      ownershipNotice = '当前 Prompt 还没有 My Copy，默认版本已保持 Official。';
+      return;
+    }
+
+    ownershipNotice = '';
+    const nextPrefs = {
+      ...launchVersionPrefs,
+      [identity]: nextVersion,
+    };
+
+    launchVersionPrefs = nextPrefs;
+    await promptLaunchVersionPrefs.setValue(nextPrefs);
+  }
+
+  function shouldShowOfficialUpdatedHint(record: PromptAssetRecord | null): boolean {
+    if (!record) {
+      return false;
+    }
+
+    const identity = resolvePromptIdentity(record.asset);
+    const launchVersion = resolveLaunchVersionValue(record);
+    if (launchVersion !== 'my-copy') {
+      return false;
+    }
+
+    const hasMyCopy = personalAssets.some((asset) => resolvePromptIdentity(asset) === identity);
+    if (!hasMyCopy) {
+      return false;
+    }
+
+    const official = OFFICIAL_PROMPT_CATALOG.find((asset) => resolvePromptIdentity(asset) === identity);
+    if (!official) {
+      return false;
+    }
+
+    const noticeAt = shownNoticeState[identity]?.['official-updated-while-my-copy-active'];
+    if (noticeAt === official.updatedAt) {
+      return false;
+    }
+
+    return true;
+  }
+
+  async function markOfficialUpdateHintShown(record: PromptAssetRecord | null): Promise<void> {
+    if (!record) {
+      return;
+    }
+
+    const identity = resolvePromptIdentity(record.asset);
+    const official = OFFICIAL_PROMPT_CATALOG.find((asset) => resolvePromptIdentity(asset) === identity);
+    if (!official) {
+      return;
+    }
+
+    const prevByIdentity = shownNoticeState[identity] ?? {};
+    if (prevByIdentity['official-updated-while-my-copy-active'] === official.updatedAt) {
+      return;
+    }
+
+    const nextState = {
+      ...shownNoticeState,
+      [identity]: {
+        ...prevByIdentity,
+        'official-updated-while-my-copy-active': official.updatedAt,
+      },
+    };
+
+    shownNoticeState = nextState;
+    await ownershipNoticeState.setValue(nextState);
+  }
+
+  function jumpToOfficialPreview(record: PromptAssetRecord | null): void {
+    if (!record) {
+      return;
+    }
+
+    const identity = resolvePromptIdentity(record.asset);
+    const official = filteredRecords.find(
+      (item) => item.source === 'official' && resolvePromptIdentity(item.asset) === identity,
+    );
+
+    if (!official) {
+      return;
+    }
+
+    selectedAssetId = official.asset.id;
   }
 
   async function submitPersonalPrompt(payload: PersonalPromptDraft): Promise<void> {
@@ -510,6 +627,47 @@
           <p>数据加载完成后，左侧当前选中资产会自动同步到右侧预览与编辑区。</p>
         </article>
       {:else}
+        {#if selectedRecord}
+          <section class="launch-version-panel" aria-label="默认启动版本设置">
+            <div>
+              <p class="panel__eyebrow">Default launch version</p>
+              <h3>为当前 Prompt 设置默认注入版本</h3>
+            </div>
+
+            <div class="launch-version-panel__actions">
+              <button
+                type="button"
+                class={resolveLaunchVersionValue(selectedRecord) === 'official' ? 'version-toggle version-toggle--active' : 'version-toggle'}
+                onclick={() => applyLaunchVersionPreference('official')}
+              >
+                Official
+              </button>
+              <button
+                type="button"
+                class={resolveLaunchVersionValue(selectedRecord) === 'my-copy' ? 'version-toggle version-toggle--active' : 'version-toggle'}
+                onclick={() => applyLaunchVersionPreference('my-copy')}
+                disabled={!personalAssets.some((asset) => resolvePromptIdentity(asset) === resolvePromptIdentity(selectedRecord.asset))}
+              >
+                My Copy
+              </button>
+            </div>
+          </section>
+
+          {#if shouldShowOfficialUpdatedHint(selectedRecord)}
+            <section class="official-update-hint" role="status" aria-live="polite">
+              <p>该 Prompt 的 Official 版本已更新，你的 My Copy 保持不变。</p>
+              <div>
+                <button type="button" class="ghost-action" onclick={() => jumpToOfficialPreview(selectedRecord)}>
+                  查看 Official 变化入口
+                </button>
+                <button type="button" class="ghost-action" onclick={() => markOfficialUpdateHintShown(selectedRecord)}>
+                  知道了
+                </button>
+              </div>
+            </section>
+          {/if}
+        {/if}
+
         <AssetPreviewPane
           record={selectedRecord}
           editingSource={editorMode === 'edit' ? selectedRecord?.source ?? null : null}

@@ -128,6 +128,10 @@ export async function updatePersonalPrompt(input: UpdatePersonalPromptInput): Pr
     },
   );
 
+  if (existingAsset.originOfficialId) {
+    nextAsset.originOfficialId = existingAsset.originOfficialId;
+  }
+
   await personalPromptAssets.setValue(
     currentAssets.map((asset) => (asset.id === input.id ? nextAsset : asset)),
   );
