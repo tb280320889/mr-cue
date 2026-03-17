@@ -1,9 +1,11 @@
 import {
   isPromptLevel,
   isPromptPack,
+  resolvePromptIdentity,
   type PromptAsset,
 } from '@mr-cue/shared';
 
+import { ensureMyCopyForEdit } from './ownership';
 import { personalPromptAssets } from './storage';
 
 export interface PersonalPromptDraft {
@@ -21,6 +23,18 @@ export interface PersonalPromptDraft {
 export interface UpdatePersonalPromptInput {
   id: PromptAsset['id'];
   changes: Partial<PersonalPromptDraft>;
+}
+
+export interface UpdatePromptForWorkspaceInput {
+  id: PromptAsset['id'];
+  source: 'official' | 'personal';
+  changes: Partial<PersonalPromptDraft>;
+}
+
+export interface UpdatePromptForWorkspaceResult {
+  asset: PromptAsset;
+  editedId: PromptAsset['id'];
+  forkedFromOfficial: boolean;
 }
 
 function normalizeText(value: string | undefined, fieldName: string, options?: { required?: boolean }): string {
@@ -119,6 +133,36 @@ export async function updatePersonalPrompt(input: UpdatePersonalPromptInput): Pr
   );
 
   return nextAsset;
+}
+
+export async function updatePromptForWorkspace(
+  input: UpdatePromptForWorkspaceInput,
+): Promise<UpdatePromptForWorkspaceResult> {
+  if (input.source === 'personal') {
+    const updated = await updatePersonalPrompt({
+      id: input.id,
+      changes: input.changes,
+    });
+
+    return {
+      asset: updated,
+      editedId: updated.id,
+      forkedFromOfficial: false,
+    };
+  }
+
+  const officialId = resolvePromptIdentity({ id: input.id });
+  const personalId = await ensureMyCopyForEdit(officialId);
+  const updated = await updatePersonalPrompt({
+    id: personalId,
+    changes: input.changes,
+  });
+
+  return {
+    asset: updated,
+    editedId: updated.id,
+    forkedFromOfficial: true,
+  };
 }
 
 export async function deletePersonalPrompt(id: PromptAsset['id']): Promise<boolean> {
