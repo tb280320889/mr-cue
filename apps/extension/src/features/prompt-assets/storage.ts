@@ -1,6 +1,6 @@
-import type { PromptAsset } from '@mr-cue/shared';
+import type { PromptAsset, PromptLaunchVersion } from '@mr-cue/shared';
 
-import type { PromptAssetsUiState } from './types';
+import type { PromptAssetsUiState, PromptIdentity, PromptVersionPreferenceMap } from './types';
 
 export const personalPromptAssets = storage.defineItem<PromptAsset[]>(
   'local:promptAssets.personal',
@@ -19,6 +19,33 @@ export const promptAssetsUiState = storage.defineItem<PromptAssetsUiState>(
       activePack: null,
       sourceFilter: 'all',
     },
+    version: 1,
+  },
+);
+
+export const promptLaunchVersionPrefs = storage.defineItem<PromptVersionPreferenceMap>(
+  'local:promptAssets.launchVersionPrefs',
+  {
+    fallback: {},
+    version: 1,
+  },
+);
+
+export type OwnershipNoticeType = 'missing-my-copy-fallback';
+
+export type OwnershipNoticeState = Record<PromptIdentity, Record<OwnershipNoticeType, string>>;
+
+export interface PromptVersionCorrectionSignal {
+  identity: PromptIdentity;
+  from: PromptLaunchVersion;
+  to: PromptLaunchVersion;
+  noticeType: OwnershipNoticeType;
+}
+
+export const ownershipNoticeState = storage.defineItem<OwnershipNoticeState>(
+  'local:promptAssets.ownershipNotice',
+  {
+    fallback: {},
     version: 1,
   },
 );
