@@ -7,13 +7,13 @@
 ## Current Position
 
 - **Current Phase:** 03
-- **Current Plan:** 02
+- **Current Plan:** 3
 - **Total Plans in Phase:** 3
-- **Status:** In progress
+- **Status:** Ready to execute
 - **Last Completed:** `03-01-PLAN.md`
 - **Last Activity:** 2026-03-17
 - **Last Activity Description:** Completed 03-01 ownership/versioning groundwork
-- **Progress:** [████████░░] 82%
+- **Progress:** [█████████░] 91%
 
 ## Performance Metrics
 
@@ -25,6 +25,7 @@
 | Phase 02-prompt-assets P04 | 10 min | 2 tasks | 4 files |
 | Phase 02-prompt-assets P05 | 10 min | 2 tasks | 5 files |
 | Phase 03 P01 | 3 min | 3 tasks | 7 files |
+| Phase 03 P02 | 1 min | 3 tasks | 7 files |
 
 ## Execution Snapshot
 
@@ -76,6 +77,8 @@
 - [Phase 02-prompt-assets]: 搜索仍以 unified records 为输入，但 official 与 personal 在渲染阶段分区显示，以同时满足单一官方链路与 personal 工作区操作清晰度。
 - [Phase 03]: Prompt identity 统一锚定 originOfficialId — 避免标题/trigger 可变字段导致 ownership 绑定漂移
 - [Phase 03]: 版本解析仅做读取选择与回退信号 — 确保 official catalog 与 personal storage 的只读边界不被写回路径污染
+- [Phase 03]: Official 正文/trigger 编辑统一经由 updatePromptForWorkspace -> ensureMyCopyForEdit，保证 first-write 行为一致。
+- [Phase 03]: options 列表与预览同时标注当前编辑态与当前生效态，降低 Official/My Copy 误判。
 
 ## Blockers
 
@@ -89,7 +92,7 @@
 
 ## Session
 
-- **Stopped At:** Completed 03-01-PLAN.md
+- **Stopped At:** Completed 03-02-PLAN.md
 - **Resume From:** `None`
 
 ---
