@@ -103,6 +103,15 @@ Plans:
 
 ### Phase 06: Language Support
 
+**Goal:** Deliver bilingual official prompt support (`zh-CN` + `en`) with single-identity language variants, synchronized options/launcher language behavior, and non-blocking English fallback when a variant is missing.
+
+- **Plans:** 3 plans
+
+Plans:
+- [ ] 06-01-PLAN.md — Build bilingual official catalog identity contracts, language resolution, and preference storage foundations
+- [ ] 06-02-PLAN.md — Integrate single-identity language switching and preview fallback behavior in options workspace
+- [ ] 06-03-PLAN.md — Wire launcher/content runtime language injection path and lock end-to-end bilingual flows
+
 - User uses official prompts in `zh-CN`.
 - User uses official prompts in `en`.
 - User sees both language variants tied to the same prompt identity.
