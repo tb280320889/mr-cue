@@ -2,7 +2,7 @@ export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 export interface LogEvent {
   timestamp: string;
-  entrypoint: 'popup' | 'content' | 'background' | 'e2e' | 'test';
+  entrypoint: 'popup' | 'content' | 'background' | 'options' | 'e2e' | 'test';
   action: string;
   step: 'started' | 'waiting' | 'succeeded' | 'failed' | 'timeout';
   level: LogLevel;

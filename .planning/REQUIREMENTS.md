@@ -15,23 +15,23 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Prompt Assets
 
-- [ ] **ASST-01**: User can browse official prompts grouped by Pack and Level (`Lite`, `Full`, `Pro`)
-- [ ] **ASST-02**: User can preview full prompt content before injection
-- [ ] **ASST-03**: User can create, edit, and delete personal prompt assets in the asset page
-- [ ] **ASST-04**: User can search personal and official prompts by title, trigger, and tags
+- [x] **ASST-01**: User can browse official prompts grouped by Pack and Level (`Lite`, `Full`, `Pro`)
+- [x] **ASST-02**: User can preview full prompt content before injection
+- [x] **ASST-03**: User can create, edit, and delete personal prompt assets in the asset page
+- [x] **ASST-04**: User can search personal and official prompts by title, trigger, and tags
 
 ### Ownership & Versioning
 
-- [ ] **OWNR-01**: User gets an automatic `My Copy` the first time they edit an official prompt
-- [ ] **OWNR-02**: User gets an automatic `My Copy` the first time they modify an official prompt trigger
-- [ ] **OWNR-03**: User `My Copy` is never overwritten by official updates
-- [ ] **OWNR-04**: User can set default launch version (`Official` or `My Copy`) per prompt
+- [x] **OWNR-01**: User gets an automatic `My Copy` the first time they edit an official prompt
+- [x] **OWNR-02**: User gets an automatic `My Copy` the first time they modify an official prompt trigger
+- [x] **OWNR-03**: User `My Copy` is never overwritten by official updates
+- [x] **OWNR-04**: User can set default launch version (`Official` or `My Copy`) per prompt
 
 ### Trigger Management
 
-- [ ] **TRIG-01**: User can set one primary trigger per prompt
-- [ ] **TRIG-02**: User can set a small alias list per prompt
-- [ ] **TRIG-03**: User is blocked from saving conflicting trigger or alias values and shown resolution guidance
+- [x] **TRIG-01**: User can set one primary trigger per prompt
+- [x] **TRIG-02**: User can set a small alias list per prompt
+- [x] **TRIG-03**: User is blocked from saving conflicting trigger or alias values and shown resolution guidance
 
 ### Backup & Recovery
 

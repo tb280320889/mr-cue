@@ -1,0 +1,229 @@
+import path from 'node:path';
+
+import { chromium, expect, test } from '@playwright/test';
+
+async function getOptionsPageUrl(context: Awaited<ReturnType<typeof chromium.launchPersistentContext>>): Promise<string> {
+  const existingServiceWorker = context.serviceWorkers()[0];
+  if (existingServiceWorker) {
+    const extensionId = existingServiceWorker.url().split('/')[2];
+    return `chrome-extension://${extensionId}/options.html`;
+  }
+
+  const serviceWorker = await context.waitForEvent('serviceworker', {
+    timeout: 15_000,
+  });
+  const extensionId = serviceWorker.url().split('/')[2];
+
+  return `chrome-extension://${extensionId}/options.html`;
+}
+
+test.describe('prompt assets workspace', () => {
+  test('官方浏览、预览、搜索与 personal CRUD 在 options 页面形成闭环', async ({}, testInfo) => {
+    test.setTimeout(60_000);
+
+    const extensionPath = path.resolve(process.cwd(), '.output/chrome-mv3');
+    const userDataDir = path.resolve(process.cwd(), '.tmp', `prompt-assets-user-data-${Date.now()}`);
+
+    const context = await chromium.launchPersistentContext(userDataDir, {
+      headless: process.env.CI ? true : false,
+      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+    });
+
+    try {
+      const page = await context.newPage();
+      await page.goto(await getOptionsPageUrl(context));
+
+      await expect(page.getByRole('heading', { name: /在一个 options 工作区里完成官方浏览、统一搜索、全文预览与 personal CRUD/i })).toBeVisible();
+      await expect(page.getByRole('heading', { name: '官方 Prompt 按 Pack / Level 浏览' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Understand', exact: true })).toBeVisible();
+      await page.getByRole('button', { name: /Understand · Lite · Understand · Lite/i }).click();
+      await expect(page.getByRole('heading', { name: 'Understand · Lite' })).toBeVisible();
+      await expect(page.getByText('你现在是我的 Understand 助手。')).toBeVisible();
+
+      const searchInput = page.getByLabel('搜索 Prompt 资产');
+      await searchInput.fill('understand');
+      await expect(page.getByRole('button', { name: /Understand · Lite · Understand · Lite/i })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Design · Lite · Design · Lite/i })).toHaveCount(0);
+
+      await searchInput.fill('no-such-prompt');
+      await expect(page.getByRole('heading', { name: '没有找到匹配的 Prompt 资产' })).toBeVisible();
+      await page.getByRole('button', { name: '清空搜索并恢复全部结果' }).click();
+      await expect(page.getByRole('button', { name: /Understand · Lite · Understand · Lite/i })).toBeVisible();
+
+      await page.getByRole('button', { name: '新建个人 Prompt' }).first().click();
+      await page.getByLabel('标题').fill('Root Cause Drilldown');
+      await page.getByLabel('触发词').fill('/root-cause');
+      await page.getByRole('combobox', { name: 'Pack' }).selectOption('diagnose');
+      await page.getByRole('combobox', { name: 'Level' }).selectOption('full');
+      await page.getByLabel('标签').fill('diagnose, root cause');
+      await page.getByLabel('摘要说明').fill('帮助定位复杂系统问题。');
+      await page.getByLabel('Prompt 正文').fill('请先拆解症状，再列出可能根因与验证步骤。');
+      await page.getByLabel('Alias（可选）').fill('/rca');
+      await page.getByRole('button', { name: '创建个人 Prompt' }).click();
+
+      await expect(page.getByRole('button', { name: /Root Cause Drilldown/i })).toBeVisible();
+      await expect(page.getByText('请先拆解症状，再列出可能根因与验证步骤。')).toBeVisible();
+      await expect(page.getByRole('heading', { name: '个人 Prompt 按 Pack / Level 浏览' })).toBeVisible();
+
+      await page.getByRole('button', { name: '编辑当前 Prompt' }).click();
+      await page.getByLabel('标题').fill('Root Cause Deep Dive');
+      await page.getByLabel('Prompt 正文').fill('请先整理症状，再分层验证最可能的根因。');
+      await page.getByRole('button', { name: '保存个人 Prompt' }).click();
+
+      await expect(page.getByRole('button', { name: /Root Cause Deep Dive/i })).toBeVisible();
+      await expect(page.getByText('请先整理症状，再分层验证最可能的根因。')).toBeVisible();
+
+      await searchInput.fill('understand');
+      await page.getByRole('button', { name: /Understand · Lite · Understand · Lite/i }).click();
+      await expect(page.getByText('你现在是我的 Understand 助手。')).toBeVisible();
+
+      await searchInput.fill('root cause');
+      await expect(page.getByRole('button', { name: /Root Cause Deep Dive/i })).toBeVisible();
+
+      await page.getByRole('button', { name: '删除当前 Personal Prompt' }).click();
+      await page.getByRole('button', { name: '确认删除' }).click();
+
+      await expect(page.getByRole('heading', { name: '没有找到匹配的 Prompt 资产' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Root Cause Deep Dive/i })).toHaveCount(0);
+    } finally {
+      await context.close().catch(() => undefined);
+    }
+  });
+
+  test('per-prompt 默认版本独立生效，且官方更新提示按版本去重', async () => {
+    test.setTimeout(60_000);
+
+    const extensionPath = path.resolve(process.cwd(), '.output/chrome-mv3');
+    const userDataDir = path.resolve(process.cwd(), '.tmp', `prompt-assets-versioning-${Date.now()}`);
+
+    const context = await chromium.launchPersistentContext(userDataDir, {
+      headless: process.env.CI ? true : false,
+      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+    });
+
+    try {
+      const page = await context.newPage();
+      await page.goto(await getOptionsPageUrl(context));
+
+      const understandOfficialButton = page.getByRole('button', { name: /Understand · Lite · Understand · Lite/i }).first();
+      await understandOfficialButton.click();
+
+      await page.getByRole('button', { name: '编辑当前 Prompt' }).click();
+      await page.getByLabel('Prompt 正文').fill('MY COPY FROM OPTIONS');
+      await page.getByRole('button', { name: '保存个人 Prompt' }).click();
+      await expect(page.getByText('已创建 My Copy，Official 不受影响。后续编辑将持续作用于该 My Copy。')).toBeVisible();
+
+      const myCopyToggle = page.getByRole('button', { name: 'My Copy', exact: true });
+      await expect(myCopyToggle).toBeEnabled();
+      await myCopyToggle.click();
+
+      await expect(myCopyToggle).toHaveClass(/version-toggle--active/);
+
+      const designOfficialButton = page.getByRole('button', { name: /Design · Lite · Design · Lite/i }).first();
+      await designOfficialButton.click();
+      const officialToggle = page.getByRole('button', { name: 'Official', exact: true });
+      await officialToggle.click();
+      await expect(officialToggle).toHaveClass(/version-toggle--active/);
+
+      await understandOfficialButton.click();
+      await expect(page.getByRole('button', { name: 'My Copy', exact: true })).toHaveClass(/version-toggle--active/);
+
+      await page.evaluate(async () => {
+        const browserChrome = (globalThis as unknown as { chrome: any }).chrome;
+        const personalKey = 'local:promptAssets.personal';
+        const data = await browserChrome.storage.local.get(personalKey);
+        const personals = (data[personalKey] ?? []) as Array<Record<string, unknown>>;
+
+        const next = personals.map((item) => {
+          if (item.originOfficialId === 'official-understand-lite') {
+            return {
+              ...item,
+              updatedAt: '2026-03-01T00:00:00.000Z',
+            };
+          }
+          return item;
+        });
+
+        await browserChrome.storage.local.set({
+          [personalKey]: next,
+        });
+      });
+
+      await page.reload();
+      await understandOfficialButton.click();
+
+      await expect(page.getByText('该 Prompt 的 Official 版本已更新，你的 My Copy 保持不变。')).toBeVisible();
+      await page.getByRole('button', { name: '查看 Official 变化入口' }).click();
+      await expect(page.getByRole('button', { name: 'My Copy', exact: true })).toBeVisible();
+
+      await page.getByRole('button', { name: '知道了' }).click();
+      await expect(page.getByText('该 Prompt 的 Official 版本已更新，你的 My Copy 保持不变。')).toHaveCount(0);
+
+      await page.reload();
+      await understandOfficialButton.click();
+      await expect(page.getByText('该 Prompt 的 Official 版本已更新，你的 My Copy 保持不变。')).toHaveCount(0);
+    } finally {
+      await context.close().catch(() => undefined);
+    }
+  });
+
+  test('trigger/alias 失焦自动保存并在冲突时阻断写入', async () => {
+    test.setTimeout(60_000);
+
+    const extensionPath = path.resolve(process.cwd(), '.output/chrome-mv3');
+    const userDataDir = path.resolve(process.cwd(), '.tmp', `prompt-assets-trigger-${Date.now()}`);
+
+    const context = await chromium.launchPersistentContext(userDataDir, {
+      headless: process.env.CI ? true : false,
+      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+    });
+
+    try {
+      const page = await context.newPage();
+      await page.goto(await getOptionsPageUrl(context));
+
+      await page.getByRole('button', { name: '新建个人 Prompt' }).first().click();
+      await page.getByLabel('标题').fill('Trigger Blur Prompt');
+      await page.getByLabel('触发词').fill('blur-base');
+      await page.getByRole('combobox', { name: 'Pack' }).selectOption('understand');
+      await page.getByRole('combobox', { name: 'Level' }).selectOption('lite');
+      await page.getByLabel('标签').fill('trigger, blur');
+      await page.getByLabel('摘要说明').fill('用于验证 trigger/alias 的失焦保存。');
+      await page.getByLabel('Prompt 正文').fill('这是 trigger/alias 失焦保存验证用 Prompt。');
+      await page.getByRole('button', { name: '创建个人 Prompt' }).click();
+
+      await expect(page.getByRole('button', { name: /Trigger Blur Prompt/i })).toBeVisible();
+
+      const triggerInput = page.getByLabel('触发词');
+      await triggerInput.fill('  Blur-Main  ');
+      await page.getByRole('heading', { name: '预览全文并维护 personal Prompt' }).click();
+      await expect(page.getByText('主触发词已保存')).toBeVisible();
+
+      const aliasInput = page.getByLabel('Alias（可选）');
+      await aliasInput.fill(' alt-a , ALT-A, , alt-b , alt-c ');
+      await page.getByRole('heading', { name: '预览全文并维护 personal Prompt' }).click();
+      await expect(page.getByText('Alias 已保存')).toBeVisible();
+
+      await page.reload();
+      await page.getByRole('button', { name: /Trigger Blur Prompt/i }).click();
+      await expect(page.getByLabel('Prompt asset preview').getByText('blur-main')).toBeVisible();
+      await expect(page.getByLabel('Prompt asset preview').getByText('alt-a · alt-b · alt-c')).toBeVisible();
+
+      await triggerInput.fill('und-lite');
+      await page.getByRole('heading', { name: '预览全文并维护 personal Prompt' }).click();
+
+      const conflictPanel = page.getByLabel('触发词冲突详情');
+      await expect(page.getByRole('heading', { name: '触发词冲突详情' })).toBeVisible();
+      await expect(conflictPanel.getByText('und-lite')).toBeVisible();
+      await expect(conflictPanel.getByText('Understand · Lite')).toBeVisible();
+      await expect(conflictPanel.getByText('修改主触发词为未占用值')).toBeVisible();
+
+      await page.reload();
+      await page.getByRole('button', { name: /Trigger Blur Prompt/i }).click();
+      await expect(page.getByLabel('Prompt asset preview').getByText('blur-main')).toBeVisible();
+      await expect(page.getByLabel('触发词')).toHaveValue('blur-main');
+    } finally {
+      await context.close().catch(() => undefined);
+    }
+  });
+});

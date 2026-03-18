@@ -8,13 +8,14 @@
 
   interface LauncherPromptItem {
     id: string;
+    identity: string;
     title: string;
-    body: string;
+    sourceLabel?: string;
   }
 
   interface Props {
     prompts?: LauncherPromptItem[];
-    onInject: (prompt: LauncherPromptItem, trigger?: InjectionTrigger) => void;
+    onInject: (prompt: LauncherPromptItem, trigger?: InjectionTrigger) => void | Promise<void>;
     onRequestClose: () => void;
   }
 
@@ -92,9 +93,12 @@
             type="button"
             onclick={() => handleSelectPrompt(item.id)}
           >
-            {item.title}
-          </button>
-        {/each}
+              {item.title}
+              {#if item.sourceLabel}
+                <span class="launcher__item-meta">{item.sourceLabel}</span>
+              {/if}
+            </button>
+          {/each}
       {/if}
     </div>
 
@@ -114,12 +118,25 @@
         一键注入
       </button>
     </footer>
+  </div>
+{/if}
 
-    {#if $launcherStore.toast.visible}
-      <div class="launcher__toast" data-kind={$launcherStore.toast.kind} role="status">
-        {$launcherStore.toast.message}
+{#if $launcherStore.notices.length > 0}
+  <section class="launcher__notices" aria-label="版本提示">
+    {#each $launcherStore.notices as notice (notice.key)}
+      <div class="launcher__notice" role="status">
+        <span>{notice.message}</span>
+        <button type="button" class="launcher__notice-close" onclick={() => launcherStore.removeNotice(notice.key)}>
+          关闭
+        </button>
       </div>
-    {/if}
+    {/each}
+  </section>
+{/if}
+
+{#if $launcherStore.toast.visible}
+  <div class="launcher__toast" data-kind={$launcherStore.toast.kind} role="status">
+    {$launcherStore.toast.message}
   </div>
 {/if}
 
@@ -161,6 +178,11 @@
   .launcher__inject {
     border-color: #22c55e;
   }
+  .launcher__item-meta {
+    margin-left: 6px;
+    color: #9ca3af;
+    font-size: 11px;
+  }
   .launcher__list {
     max-height: 160px;
     overflow: auto;
@@ -174,6 +196,28 @@
     padding: 8px;
     display: grid;
     gap: 6px;
+  }
+  .launcher__notices {
+    display: grid;
+    gap: 6px;
+  }
+  .launcher__notice {
+    border: 1px solid #38bdf8;
+    background: rgba(14, 116, 144, 0.18);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+  }
+  .launcher__notice-close {
+    border-radius: 6px;
+    border: 1px solid #4b5563;
+    background: #111827;
+    color: inherit;
+    padding: 4px 8px;
+    font-size: 12px;
   }
   .launcher__toast {
     border-radius: 8px;
