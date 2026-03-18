@@ -268,7 +268,7 @@ function readBackupPayload(raw: string | unknown): { payload: BackupPayload | nu
   }
 
   return {
-    payload: parsed as BackupPayload,
+    payload: parsed as unknown as BackupPayload,
     issues: [],
   };
 }
