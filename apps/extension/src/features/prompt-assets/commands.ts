@@ -5,8 +5,22 @@ import {
   type PromptAsset,
 } from '@mr-cue/shared';
 
+import { OFFICIAL_PROMPT_CATALOG } from './official-catalog';
 import { ensureMyCopyForEdit } from './ownership';
+import { buildAssetRecords } from './selectors';
 import { personalPromptAssets } from './storage';
+import {
+  buildTriggerIndex,
+  detectTriggerConflicts,
+  toConflictGuidance,
+  type TriggerConflict,
+} from './trigger-conflicts';
+import {
+  normalizeAliases,
+  normalizePrimaryTrigger,
+  validateTriggerInput,
+  type TriggerValidationError,
+} from './trigger-rules';
 
 export interface PersonalPromptDraft {
   title: string;
@@ -35,6 +49,27 @@ export interface UpdatePromptForWorkspaceResult {
   asset: PromptAsset;
   editedId: PromptAsset['id'];
   forkedFromOfficial: boolean;
+}
+
+export class PromptCommandError extends Error {
+  code: string;
+  conflicts?: TriggerConflict[];
+  guidance?: string[];
+
+  constructor(
+    message: string,
+    options: {
+      code: string;
+      conflicts?: TriggerConflict[];
+      guidance?: string[];
+    },
+  ) {
+    super(message);
+    this.name = 'PromptCommandError';
+    this.code = options.code;
+    this.conflicts = options.conflicts;
+    this.guidance = options.guidance;
+  }
 }
 
 function normalizeText(value: string | undefined, fieldName: string, options?: { required?: boolean }): string {
@@ -142,10 +177,70 @@ export async function updatePersonalPrompt(input: UpdatePersonalPromptInput): Pr
 export async function updatePromptForWorkspace(
   input: UpdatePromptForWorkspaceInput,
 ): Promise<UpdatePromptForWorkspaceResult> {
+  const shouldValidateTrigger = 'trigger' in input.changes || 'aliases' in input.changes;
+
+  async function resolveAndNormalizeChanges(targetId: string): Promise<Partial<PersonalPromptDraft>> {
+    if (!shouldValidateTrigger) {
+      return input.changes;
+    }
+
+    const currentAssets = await personalPromptAssets.getValue();
+    const targetAsset = currentAssets.find((asset) => asset.id === targetId);
+
+    if (!targetAsset) {
+      throw new Error(`personal prompt asset not found: ${targetId}`);
+    }
+
+    const nextTrigger =
+      'trigger' in input.changes
+        ? normalizePrimaryTrigger(input.changes.trigger ?? '')
+        : normalizePrimaryTrigger(targetAsset.trigger);
+    const nextAliases =
+      'aliases' in input.changes
+        ? normalizeAliases(input.changes.aliases)
+        : normalizeAliases(targetAsset.aliases);
+
+    const validation = validateTriggerInput({
+      trigger: nextTrigger,
+      aliases: nextAliases,
+    });
+
+    if (!validation.ok) {
+      const detail = validation.error as TriggerValidationError;
+      throw new PromptCommandError(detail.message, {
+        code: detail.code,
+      });
+    }
+
+    const records = buildAssetRecords(OFFICIAL_PROMPT_CATALOG, currentAssets);
+    const index = buildTriggerIndex(records);
+    const conflicts = detectTriggerConflicts({
+      index,
+      primaryTrigger: validation.value.trigger,
+      aliases: validation.value.aliases,
+      excludePromptId: targetId,
+    });
+
+    if (conflicts.length > 0) {
+      throw new PromptCommandError('触发词或别名存在冲突', {
+        code: 'TRIGGER_CONFLICT',
+        conflicts,
+        guidance: toConflictGuidance(),
+      });
+    }
+
+    return {
+      ...input.changes,
+      trigger: validation.value.trigger,
+      aliases: validation.value.aliases,
+    };
+  }
+
   if (input.source === 'personal') {
+    const normalizedChanges = await resolveAndNormalizeChanges(input.id);
     const updated = await updatePersonalPrompt({
       id: input.id,
-      changes: input.changes,
+      changes: normalizedChanges,
     });
 
     return {
@@ -157,9 +252,10 @@ export async function updatePromptForWorkspace(
 
   const officialId = resolvePromptIdentity({ id: input.id });
   const personalId = await ensureMyCopyForEdit(officialId);
+  const normalizedChanges = await resolveAndNormalizeChanges(personalId);
   const updated = await updatePersonalPrompt({
     id: personalId,
-    changes: input.changes,
+    changes: normalizedChanges,
   });
 
   return {

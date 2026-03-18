@@ -237,11 +237,144 @@ describe('personal prompt commands', () => {
       id: 'official-understand-lite',
       source: 'official',
       changes: {
-        trigger: '/new-trigger',
+        trigger: 'new-trigger',
       },
     });
 
     expect(ownershipState.ensureMyCopyForEdit).toHaveBeenCalledTimes(1);
-    expect(storageState.assets[0]?.trigger).toBe('/new-trigger');
+    expect(storageState.assets[0]?.trigger).toBe('new-trigger');
+  });
+
+  it('保存合法主触发词会规范化并持久化', async () => {
+    storageState.assets = [
+      {
+        id: 'personal-1',
+        title: 'Editable Prompt',
+        pack: 'design',
+        level: 'lite',
+        lang: 'zh-CN',
+        description: '',
+        body: 'body',
+        trigger: 'old-trigger',
+        aliases: ['old-alias'],
+        tags: [],
+        updatedAt: '2026-03-16T12:00:00.000Z',
+      },
+    ];
+
+    const result = await updatePromptForWorkspace({
+      id: 'personal-1',
+      source: 'personal',
+      changes: {
+        trigger: '  New-Trigger  ',
+      },
+    });
+
+    expect(result.asset.trigger).toBe('new-trigger');
+    expect(storageState.assets[0]?.trigger).toBe('new-trigger');
+  });
+
+  it('保存 alias 时会清理空项、大小写去重并持久化', async () => {
+    storageState.assets = [
+      {
+        id: 'personal-1',
+        title: 'Editable Prompt',
+        pack: 'design',
+        level: 'lite',
+        lang: 'zh-CN',
+        description: '',
+        body: 'body',
+        trigger: 'main-trigger',
+        aliases: [],
+        tags: [],
+        updatedAt: '2026-03-16T12:00:00.000Z',
+      },
+    ];
+
+    await updatePromptForWorkspace({
+      id: 'personal-1',
+      source: 'personal',
+      changes: {
+        aliases: [' Alpha ', 'alpha', ' ', 'beta', 'gamma'],
+      },
+    });
+
+    expect(storageState.assets[0]?.aliases).toEqual(['alpha', 'beta', 'gamma']);
+  });
+
+  it('触发冲突时拒绝写入并返回冲突细节与建议', async () => {
+    storageState.assets = [
+      {
+        id: 'personal-1',
+        title: 'Editable Prompt',
+        pack: 'design',
+        level: 'lite',
+        lang: 'zh-CN',
+        description: '',
+        body: 'body',
+        trigger: 'main-trigger',
+        aliases: [],
+        tags: [],
+        updatedAt: '2026-03-16T12:00:00.000Z',
+      },
+    ];
+
+    await expect(
+      updatePromptForWorkspace({
+        id: 'personal-1',
+        source: 'personal',
+        changes: {
+          trigger: 'und-lite',
+        },
+      }),
+    ).rejects.toMatchObject({
+      name: 'PromptCommandError',
+      code: 'TRIGGER_CONFLICT',
+      conflicts: [
+        expect.objectContaining({
+          value: 'und-lite',
+          ownerPromptTitle: 'Understand · Lite',
+          ownerSource: 'official',
+        }),
+      ],
+      guidance: [
+        '修改主触发词为未占用值',
+        '删除或改写冲突 alias',
+        '检查同义缩写并保留唯一入口',
+      ],
+    });
+
+    expect(storageState.setValue).not.toHaveBeenCalled();
+    expect(storageState.assets[0]?.trigger).toBe('main-trigger');
+  });
+
+  it('changes 不含 trigger/aliases 时保持兼容更新行为', async () => {
+    storageState.assets = [
+      {
+        id: 'personal-1',
+        title: 'Old title',
+        pack: 'design',
+        level: 'lite',
+        lang: 'zh-CN',
+        description: '',
+        body: 'body',
+        trigger: 'main-trigger',
+        aliases: ['alpha'],
+        tags: [],
+        updatedAt: '2026-03-16T12:00:00.000Z',
+      },
+    ];
+
+    const result = await updatePromptForWorkspace({
+      id: 'personal-1',
+      source: 'personal',
+      changes: {
+        title: 'New title',
+      },
+    });
+
+    expect(result.asset.title).toBe('New title');
+    expect(result.asset.trigger).toBe('main-trigger');
+    expect(result.asset.aliases).toEqual(['alpha']);
   });
 });
