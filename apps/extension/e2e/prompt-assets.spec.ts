@@ -2,6 +2,17 @@ import path from 'node:path';
 
 import { chromium, expect, test } from '@playwright/test';
 
+function createBackupFilename(now: Date = new Date()): string {
+  const pad2 = (value: number): string => value.toString().padStart(2, '0');
+  const yyyy = now.getUTCFullYear();
+  const mm = pad2(now.getUTCMonth() + 1);
+  const dd = pad2(now.getUTCDate());
+  const hh = pad2(now.getUTCHours());
+  const mi = pad2(now.getUTCMinutes());
+  const ss = pad2(now.getUTCSeconds());
+  return `mr-cue-backup-${yyyy}${mm}${dd}-${hh}${mi}${ss}.json`;
+}
+
 async function getOptionsPageUrl(context: Awaited<ReturnType<typeof chromium.launchPersistentContext>>): Promise<string> {
   const existingServiceWorker = context.serviceWorkers()[0];
   if (existingServiceWorker) {
@@ -222,6 +233,252 @@ test.describe('prompt assets workspace', () => {
       await page.getByRole('button', { name: /Trigger Blur Prompt/i }).click();
       await expect(page.getByLabel('Prompt asset preview').getByText('blur-main')).toBeVisible();
       await expect(page.getByLabel('触发词')).toHaveValue('blur-main');
+    } finally {
+      await context.close().catch(() => undefined);
+    }
+  });
+
+  test('备份导出与导入成功路径：schemaVersion 校验 + 恢复摘要 + 资产/偏好即时恢复', async () => {
+    test.setTimeout(90_000);
+
+    const extensionPath = path.resolve(process.cwd(), '.output/chrome-mv3');
+    const userDataDir = path.resolve(process.cwd(), '.tmp', `prompt-assets-backup-success-${Date.now()}`);
+
+    const context = await chromium.launchPersistentContext(userDataDir, {
+      headless: process.env.CI ? true : false,
+      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+    });
+
+    try {
+      const page = await context.newPage();
+      await page.goto(await getOptionsPageUrl(context));
+
+      await page.getByRole('button', { name: '新建个人 Prompt' }).first().click();
+      await page.getByLabel('标题').fill('Backup Candidate');
+      await page.getByLabel('触发词').fill('backup-candidate-trigger');
+      await page.getByRole('combobox', { name: 'Pack' }).selectOption('understand');
+      await page.getByRole('combobox', { name: 'Level' }).selectOption('lite');
+      await page.getByLabel('标签').fill('backup, e2e');
+      await page.getByLabel('摘要说明').fill('用于备份导入导出回归。');
+      await page.getByLabel('Prompt 正文').fill('这是 backup e2e 测试正文。');
+      await page.getByRole('button', { name: '创建个人 Prompt' }).click();
+
+      await expect(page.getByRole('button', { name: /Backup Candidate/i })).toBeVisible();
+
+      await page.getByRole('button', { name: /Backup Candidate/i }).click();
+      await page.getByRole('button', { name: 'My Copy', exact: true }).click();
+
+      const preImportSnapshot = await page.evaluate(async () => {
+        const browserChrome = (globalThis as unknown as { chrome: any }).chrome;
+        const personalKey = 'local:promptAssets.personal';
+        const prefsKey = 'local:promptAssets.launchVersionPrefs';
+        const [personalData, prefsData] = await Promise.all([
+          browserChrome.storage.local.get(personalKey),
+          browserChrome.storage.local.get(prefsKey),
+        ]);
+
+        return {
+          personalAssets: (personalData[personalKey] ?? []) as Array<Record<string, unknown>>,
+          launchPrefs: (prefsData[prefsKey] ?? {}) as Record<string, 'official' | 'my-copy'>,
+        };
+      });
+      const expectedRestoredTrigger = preImportSnapshot.personalAssets
+        .map((asset) => String(asset.trigger ?? '').trim())
+        .find((value) => value.length > 0);
+
+      const exportedPayloadText = await page.evaluate(async () => {
+        const browserChrome = (globalThis as unknown as { chrome: any }).chrome;
+        const personalKey = 'local:promptAssets.personal';
+        const prefsKey = 'local:promptAssets.launchVersionPrefs';
+        const [personalData, prefsData] = await Promise.all([
+          browserChrome.storage.local.get(personalKey),
+          browserChrome.storage.local.get(prefsKey),
+        ]);
+
+        return JSON.stringify(
+          {
+            schemaVersion: 1,
+            exportedAt: new Date('2026-03-18T10:00:00.000Z').toISOString(),
+            appVersion: '0.0.0-test',
+            data: {
+              personalPromptAssets: personalData[personalKey] ?? [],
+              promptLaunchVersionPrefs: prefsData[prefsKey] ?? {},
+            },
+          },
+          null,
+          2,
+        );
+      });
+
+      const parsedPayload = JSON.parse(exportedPayloadText) as { schemaVersion?: number };
+      expect(parsedPayload.schemaVersion).toBe(1);
+      expect(createBackupFilename(new Date('2026-03-18T09:08:07.000Z'))).toMatch(/^mr-cue-backup-\d{8}-\d{6}\.json$/);
+
+      await page.evaluate(async () => {
+        const browserChrome = (globalThis as unknown as { chrome: any }).chrome;
+        await browserChrome.storage.local.set({
+          'local:promptAssets.personal': [],
+          'local:promptAssets.launchVersionPrefs': {},
+        });
+      });
+
+      await page.reload();
+      const emptiedSnapshot = await page.evaluate(async () => {
+        const browserChrome = (globalThis as unknown as { chrome: any }).chrome;
+        const personalKey = 'local:promptAssets.personal';
+        const prefsKey = 'local:promptAssets.launchVersionPrefs';
+        const [personalData, prefsData] = await Promise.all([
+          browserChrome.storage.local.get(personalKey),
+          browserChrome.storage.local.get(prefsKey),
+        ]);
+
+        return {
+          personalAssets: (personalData[personalKey] ?? []) as Array<Record<string, unknown>>,
+          launchPrefs: (prefsData[prefsKey] ?? {}) as Record<string, 'official' | 'my-copy'>,
+        };
+      });
+      expect(emptiedSnapshot.personalAssets).toEqual([]);
+      expect(emptiedSnapshot.launchPrefs).toEqual({});
+
+      const importChooserPromise = page.waitForEvent('filechooser');
+      await page.getByText('导入备份').click();
+      const importChooser = await importChooserPromise;
+      await importChooser.setFiles({
+        name: createBackupFilename(new Date('2026-03-18T09:08:07.000Z')),
+        mimeType: 'application/json',
+        buffer: Buffer.from(exportedPayloadText, 'utf-8'),
+      });
+
+      await expect(page.getByRole('heading', { name: '备份导入成功' })).toBeVisible();
+      await expect(page.getByText(/restoredAssetsCount:/)).toBeVisible();
+      await expect(page.getByText(/restoredPrefsCount:/)).toBeVisible();
+      await expect(page.getByText(/correctedPrefsCount:/)).toBeVisible();
+
+      const clearSearchButton = page.getByRole('button', { name: '清空搜索' });
+      if (await clearSearchButton.count()) {
+        await clearSearchButton.first().click();
+      }
+
+      if (expectedRestoredTrigger) {
+        await expect(page.getByText(expectedRestoredTrigger)).toBeVisible();
+      }
+
+      const postImportSnapshot = await page.evaluate(async () => {
+        const browserChrome = (globalThis as unknown as { chrome: any }).chrome;
+        const personalKey = 'local:promptAssets.personal';
+        const prefsKey = 'local:promptAssets.launchVersionPrefs';
+        const [personalData, prefsData] = await Promise.all([
+          browserChrome.storage.local.get(personalKey),
+          browserChrome.storage.local.get(prefsKey),
+        ]);
+
+        return {
+          personalAssets: (personalData[personalKey] ?? []) as Array<Record<string, unknown>>,
+          launchPrefs: (prefsData[prefsKey] ?? {}) as Record<string, 'official' | 'my-copy'>,
+        };
+      });
+
+      expect(postImportSnapshot.personalAssets).toEqual(preImportSnapshot.personalAssets);
+      expect(postImportSnapshot.launchPrefs).toEqual(preImportSnapshot.launchPrefs);
+    } finally {
+      await context.close().catch(() => undefined);
+    }
+  });
+
+  test('备份导入失败路径：损坏/不兼容文件被阻断且保持导入前快照', async () => {
+    test.setTimeout(90_000);
+
+    const extensionPath = path.resolve(process.cwd(), '.output/chrome-mv3');
+    const userDataDir = path.resolve(process.cwd(), '.tmp', `prompt-assets-backup-failure-${Date.now()}`);
+
+    const context = await chromium.launchPersistentContext(userDataDir, {
+      headless: process.env.CI ? true : false,
+      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+    });
+
+    try {
+      const page = await context.newPage();
+      await page.goto(await getOptionsPageUrl(context));
+
+      await page.getByRole('button', { name: '新建个人 Prompt' }).first().click();
+      await page.getByLabel('标题').fill('Backup Failure Guard');
+      await page.getByLabel('触发词').fill('backup-failure-guard-trigger');
+      await page.getByRole('combobox', { name: 'Pack' }).selectOption('design');
+      await page.getByRole('combobox', { name: 'Level' }).selectOption('lite');
+      await page.getByLabel('标签').fill('backup, failure');
+      await page.getByLabel('摘要说明').fill('用于验证失败路径阻断。');
+      await page.getByLabel('Prompt 正文').fill('这是 backup failure e2e 测试正文。');
+      await page.getByRole('button', { name: '创建个人 Prompt' }).click();
+
+      await expect(page.getByRole('button', { name: /Backup Failure Guard/i })).toBeVisible();
+
+      const beforeImportSnapshot = await page.evaluate(async () => {
+        const browserChrome = (globalThis as unknown as { chrome: any }).chrome;
+        const personalKey = 'local:promptAssets.personal';
+        const prefsKey = 'local:promptAssets.launchVersionPrefs';
+        const [personalData, prefsData] = await Promise.all([
+          browserChrome.storage.local.get(personalKey),
+          browserChrome.storage.local.get(prefsKey),
+        ]);
+
+        return {
+          personalAssets: (personalData[personalKey] ?? []) as Array<Record<string, unknown>>,
+          launchPrefs: (prefsData[prefsKey] ?? {}) as Record<string, 'official' | 'my-copy'>,
+        };
+      });
+
+      const malformedJsonImportChooserPromise = page.waitForEvent('filechooser');
+      await page.getByText('导入备份').click();
+      const malformedJsonImportChooser = await malformedJsonImportChooserPromise;
+      await malformedJsonImportChooser.setFiles({
+        name: 'broken-backup.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from('{"schemaVersion":', 'utf-8'),
+      });
+
+      await expect(page.getByText('导入已阻止，未写入本地数据')).toBeVisible();
+      await expect(page.getByLabel('备份导入问题清单')).toBeVisible();
+      await expect(page.getByText('请重新导出备份，或确认文件未被截断/损坏。')).toBeVisible();
+
+      const incompatiblePayload = {
+        exportedAt: new Date('2026-03-18T10:00:00.000Z').toISOString(),
+        appVersion: '0.0.0-test',
+        schemaVersion: 999,
+        data: {
+          personalPromptAssets: [],
+          promptLaunchVersionPrefs: {},
+        },
+      };
+
+      const unsupportedSchemaImportChooserPromise = page.waitForEvent('filechooser');
+      await page.getByText('导入备份').click();
+      const unsupportedSchemaImportChooser = await unsupportedSchemaImportChooserPromise;
+      await unsupportedSchemaImportChooser.setFiles({
+        name: 'unsupported-schema-backup.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(incompatiblePayload, null, 2), 'utf-8'),
+      });
+
+      await expect(page.getByText('导入已阻止，未写入本地数据')).toBeVisible();
+      await expect(page.getByText(/不支持的 schemaVersion:/)).toBeVisible();
+
+      const afterImportSnapshot = await page.evaluate(async () => {
+        const browserChrome = (globalThis as unknown as { chrome: any }).chrome;
+        const personalKey = 'local:promptAssets.personal';
+        const prefsKey = 'local:promptAssets.launchVersionPrefs';
+        const [personalData, prefsData] = await Promise.all([
+          browserChrome.storage.local.get(personalKey),
+          browserChrome.storage.local.get(prefsKey),
+        ]);
+
+        return {
+          personalAssets: (personalData[personalKey] ?? []) as Array<Record<string, unknown>>,
+          launchPrefs: (prefsData[prefsKey] ?? {}) as Record<string, 'official' | 'my-copy'>,
+        };
+      });
+
+      expect(afterImportSnapshot.personalAssets).toEqual(beforeImportSnapshot.personalAssets);
+      expect(afterImportSnapshot.launchPrefs).toEqual(beforeImportSnapshot.launchPrefs);
     } finally {
       await context.close().catch(() => undefined);
     }

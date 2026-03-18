@@ -89,11 +89,28 @@ Plans:
 
 ### Phase 05: Backup & Recovery
 
+**Goal:** Deliver a local-first backup and recovery flow in the options workspace so users can export personal prompt assets with explicit schema versioning, restore from valid backup files atomically, and receive actionable validation errors before any write.
+
+- **Plans:** 2/2 plans complete
+
+Plans:
+- [ ] 05-01-PLAN.md — Build backup domain contracts for JSON export schema, dry-run validation, and atomic restore commit
+- [ ] 05-02-PLAN.md — Integrate backup export/import UX in options and lock success/failure flows with E2E
+
 - User exports personal prompt assets to a local backup file containing schema version.
 - User imports a valid backup file and recovers personal prompt assets.
 - User gets validation errors for malformed/incompatible backup files before import.
 
 ### Phase 06: Language Support
+
+**Goal:** Deliver bilingual official prompt support (`zh-CN` + `en`) with single-identity language variants, synchronized options/launcher language behavior, and non-blocking English fallback when a variant is missing.
+
+- **Plans:** 3 plans
+
+Plans:
+- [ ] 06-01-PLAN.md — Build bilingual official catalog identity contracts, language resolution, and preference storage foundations
+- [ ] 06-02-PLAN.md — Integrate single-identity language switching and preview fallback behavior in options workspace
+- [ ] 06-03-PLAN.md — Wire launcher/content runtime language injection path and lock end-to-end bilingual flows
 
 - User uses official prompts in `zh-CN`.
 - User uses official prompts in `en`.

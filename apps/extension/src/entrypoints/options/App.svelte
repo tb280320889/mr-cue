@@ -15,6 +15,15 @@
   import DeleteAssetDialog from '../../features/prompt-assets/components/DeleteAssetDialog.svelte';
   import PersonalAssetForm from '../../features/prompt-assets/components/PersonalAssetForm.svelte';
   import {
+    applyBackupSnapshot,
+    buildBackupImportSuccessSummary,
+    buildBackupPayload,
+    createBackupFilename,
+    validateBackupPayload,
+    type BackupIssue,
+    type BackupImportSuccessSummary,
+  } from '../../features/prompt-assets/backup';
+  import {
     createPersonalPrompt,
     deletePersonalPrompt,
     updatePromptForWorkspace,
@@ -89,6 +98,11 @@
   let shownNoticeState = $state<Record<string, Record<string, string>>>({});
   let triggerBlurToken = 0;
   let aliasesBlurToken = 0;
+  let backupImporting = $state(false);
+  let backupExporting = $state(false);
+  let backupIssues = $state<BackupIssue[]>([]);
+  let backupBlockMessage = $state('');
+  let backupImportSuccessSummary = $state<BackupImportSuccessSummary | null>(null);
 
   const allRecords = $derived(buildAssetRecords(OFFICIAL_PROMPT_CATALOG, personalAssets));
   const filteredRecords = $derived(searchAssets(allRecords, searchQuery));
@@ -165,6 +179,96 @@
       disposed = true;
     };
   });
+
+  async function reloadWorkspaceState(): Promise<void> {
+    const [storedPersonalAssets, storedLaunchVersionPrefs] = await Promise.all([
+      personalPromptAssets.getValue(),
+      promptLaunchVersionPrefs.getValue(),
+    ]);
+
+    personalAssets = [...storedPersonalAssets];
+    launchVersionPrefs = storedLaunchVersionPrefs;
+  }
+
+  async function handleBackupExport(): Promise<void> {
+    backupExporting = true;
+    backupIssues = [];
+    backupBlockMessage = '';
+    backupImportSuccessSummary = null;
+
+    try {
+      const payload = buildBackupPayload({
+        appVersion: import.meta.env.WXT_PUBLIC_APP_VERSION ?? 'dev',
+        personalPromptAssets: [...personalAssets],
+        promptLaunchVersionPrefs: { ...launchVersionPrefs },
+      });
+      const backupJson = JSON.stringify(payload, null, 2);
+      const blob = new Blob([backupJson], { type: 'application/json;charset=utf-8' });
+      const objectUrl = URL.createObjectURL(blob);
+      const filename = createBackupFilename();
+      const anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = filename;
+      anchor.click();
+      URL.revokeObjectURL(objectUrl);
+    } finally {
+      backupExporting = false;
+    }
+  }
+
+  async function handleBackupImportSelection(event: Event): Promise<void> {
+    const input = event.currentTarget;
+    if (!(input instanceof HTMLInputElement)) {
+      return;
+    }
+
+    const file = input.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    backupImporting = true;
+    backupIssues = [];
+    backupBlockMessage = '';
+    backupImportSuccessSummary = null;
+
+    try {
+      const raw = await file.text();
+      const validation = validateBackupPayload(raw);
+
+      if (!validation.ok) {
+        backupIssues = validation.issues;
+        backupBlockMessage = '导入已阻止，未写入本地数据';
+        return;
+      }
+
+      const result = await applyBackupSnapshot(raw);
+      if (!result.ok) {
+        backupIssues = result.issues;
+        backupBlockMessage = '导入已阻止，未写入本地数据';
+        return;
+      }
+
+      await reloadWorkspaceState();
+      backupImportSuccessSummary = buildBackupImportSuccessSummary({
+        snapshot: result.snapshot,
+        corrections: result.corrections,
+      });
+    } catch (error) {
+      backupIssues = [
+        {
+          code: 'BACKUP_IMPORT_READ_FAILED',
+          path: '$',
+          message: error instanceof Error ? error.message : '读取备份文件失败。',
+          guidance: '请确认文件可访问且编码为 UTF-8。',
+        },
+      ];
+      backupBlockMessage = '导入已阻止，未写入本地数据';
+    } finally {
+      backupImporting = false;
+      input.value = '';
+    }
+  }
 
   $effect(() => {
     if (!ready) {
@@ -914,6 +1018,63 @@
         />
       </section>
     </section>
+  </section>
+
+  <section class="panel backup-panel" aria-label="Backup & Recovery">
+    <div class="panel__header panel__header--detail">
+      <div>
+        <p class="panel__eyebrow">Backup &amp; Recovery</p>
+        <h2>导出本地备份并导入恢复 personal 资产</h2>
+      </div>
+    </div>
+
+    <div class="backup-panel__actions">
+      <button type="button" class="primary-action" onclick={handleBackupExport} disabled={backupExporting || backupImporting}>
+        {backupExporting ? '正在导出…' : '导出备份'}
+      </button>
+
+      <label class="ghost-action backup-panel__import-label" aria-label="导入备份">
+        <input
+          type="file"
+          accept="application/json,.json"
+          onchange={handleBackupImportSelection}
+          disabled={backupExporting || backupImporting}
+        />
+        {backupImporting ? '正在导入…' : '导入备份'}
+      </label>
+    </div>
+
+    {#if backupBlockMessage}
+      <article class="state-card state-card--error" role="alert">
+        <h3>{backupBlockMessage}</h3>
+      </article>
+    {/if}
+
+    {#if backupIssues.length > 0}
+      <section class="preview-pane__conflicts" role="alert" aria-label="备份导入问题清单">
+        <h3>导入问题清单</h3>
+        <ul>
+          {#each backupIssues as issue (`${issue.code}-${issue.path}`)}
+            <li>
+              <strong>{issue.path}</strong>
+              <div>{issue.message}</div>
+              <div>修复建议：{issue.guidance}</div>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    {#if backupImportSuccessSummary}
+      <article class="state-card state-card--info" role="status" aria-live="polite">
+        <h3>备份导入成功</h3>
+        <ul>
+          <li>restoredAssetsCount: {backupImportSuccessSummary.restoredAssetsCount}</li>
+          <li>restoredPrefsCount: {backupImportSuccessSummary.restoredPrefsCount}</li>
+          <li>correctedPrefsCount: {backupImportSuccessSummary.correctedPrefsCount}</li>
+        </ul>
+      </article>
+    {/if}
   </section>
 
   <DeleteAssetDialog

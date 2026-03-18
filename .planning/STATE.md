@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: 03
-current_plan: 3
-status: verifying
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-03-18T05:52:55.203Z"
+current_phase: 06
+current_plan: Not started
+status: planning
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-03-18T07:07:47.459Z"
 last_activity: 2026-03-18
 progress:
   total_phases: 6
-  completed_phases: 4
-  total_plans: 13
-  completed_plans: 13
+  completed_phases: 5
+  total_plans: 15
+  completed_plans: 15
   percent: 100
 ---
 
@@ -24,13 +24,13 @@ progress:
 
 ## Current Position
 
-- **Current Phase:** 03
-- **Current Plan:** 3
+- **Current Phase:** 06
+- **Current Plan:** Not started
 - **Total Plans in Phase:** 3
-- **Status:** Phase complete — ready for verification
+- **Status:** Ready to plan
 - **Last Completed:** `03-01-PLAN.md`
 - **Last Activity:** 2026-03-18
-- **Last Activity Description:** Completed 03-01 ownership/versioning groundwork
+- **Last Activity Description:** Phase 05 complete, transitioned to Phase 06
 - **Progress:** [██████████] 100%
 
 ## Performance Metrics
@@ -47,6 +47,8 @@ progress:
 | Phase 03 P03 | 1 min | 3 tasks | 8 files |
 | Phase 04-trigger-management P01 | 7min | 3 tasks | 6 files |
 | Phase 04-trigger-management P02 | 13min | 3 tasks | 4 files |
+| Phase 05 P01 | 8 min | 2 tasks | 2 files |
+| Phase 05 P02 | 7 min | 2 tasks | 4 files |
 
 ## Execution Snapshot
 
@@ -108,6 +110,11 @@ progress:
 - [Phase 04-trigger-management]: edit模式整单提交不覆盖trigger/aliases，字段级保存由blur专属处理
 - [Phase 04-trigger-management]: 冲突提示在预览区就地面板渲染并展示ownerPromptTitle与ownerSource
 - [Phase 04-trigger-management]: E2E断言锚定语义容器以避免全页重复文案造成误判
+- [Phase 05]: 备份导入采用 validate-then-commit 双阶段，未通过校验不得写入 storage
+- [Phase 05]: 导入校验必须复用 validateTriggerInput/buildTriggerIndex/detectTriggerConflicts，保持与编辑链路一致语义
+- [Phase 05]: promptLaunchVersionPrefs 指向缺失 my-copy 时自动修正为 official 并返回 corrections
+- [Phase 05]: 导入路径采用 validate-then-commit，校验失败统一阻断并展示问题清单。
+- [Phase 05]: 导入成功后立即重载 personal assets 与 launch prefs，并展示三项恢复统计。
 
 ## Blockers
 
@@ -121,7 +128,7 @@ progress:
 
 ## Session
 
-- **Stopped At:** Completed 04-02-PLAN.md
+- **Stopped At:** Completed 05-02-PLAN.md
 - **Resume From:** `None`
 
 ---
