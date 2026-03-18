@@ -75,6 +75,14 @@ Plans:
 
 ### Phase 04: Trigger Management
 
+**Goal:** Deliver trigger management in the options workspace so users can safely maintain one primary trigger plus a small alias set per prompt with immediate persistence and deterministic conflict blocking.
+
+- **Plans:** 2 plans
+
+Plans:
+- [ ] 04-01-PLAN.md — Implement trigger rules, global conflict detection, and command-layer save blocking
+- [ ] 04-02-PLAN.md — Integrate on-blur trigger/alias editing UX with conflict guidance and E2E coverage
+
 - User sets one primary trigger per prompt and sees saved value persist.
 - User sets a small alias list per prompt and sees aliases persist.
 - User is blocked from saving conflicting trigger/alias and sees resolution guidance.
