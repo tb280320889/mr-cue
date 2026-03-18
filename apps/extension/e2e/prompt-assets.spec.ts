@@ -166,4 +166,64 @@ test.describe('prompt assets workspace', () => {
       await context.close().catch(() => undefined);
     }
   });
+
+  test('trigger/alias 失焦自动保存并在冲突时阻断写入', async () => {
+    test.setTimeout(60_000);
+
+    const extensionPath = path.resolve(process.cwd(), '.output/chrome-mv3');
+    const userDataDir = path.resolve(process.cwd(), '.tmp', `prompt-assets-trigger-${Date.now()}`);
+
+    const context = await chromium.launchPersistentContext(userDataDir, {
+      headless: process.env.CI ? true : false,
+      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+    });
+
+    try {
+      const page = await context.newPage();
+      await page.goto(await getOptionsPageUrl(context));
+
+      await page.getByRole('button', { name: '新建个人 Prompt' }).first().click();
+      await page.getByLabel('标题').fill('Trigger Blur Prompt');
+      await page.getByLabel('触发词').fill('blur-base');
+      await page.getByRole('combobox', { name: 'Pack' }).selectOption('understand');
+      await page.getByRole('combobox', { name: 'Level' }).selectOption('lite');
+      await page.getByLabel('标签').fill('trigger, blur');
+      await page.getByLabel('摘要说明').fill('用于验证 trigger/alias 的失焦保存。');
+      await page.getByLabel('Prompt 正文').fill('这是 trigger/alias 失焦保存验证用 Prompt。');
+      await page.getByRole('button', { name: '创建个人 Prompt' }).click();
+
+      await expect(page.getByRole('button', { name: /Trigger Blur Prompt/i })).toBeVisible();
+
+      const triggerInput = page.getByLabel('触发词');
+      await triggerInput.fill('  Blur-Main  ');
+      await page.getByRole('heading', { name: '预览全文并维护 personal Prompt' }).click();
+      await expect(page.getByText('主触发词已保存')).toBeVisible();
+
+      const aliasInput = page.getByLabel('Alias（可选）');
+      await aliasInput.fill(' alt-a , ALT-A, , alt-b , alt-c ');
+      await page.getByRole('heading', { name: '预览全文并维护 personal Prompt' }).click();
+      await expect(page.getByText('Alias 已保存')).toBeVisible();
+
+      await page.reload();
+      await page.getByRole('button', { name: /Trigger Blur Prompt/i }).click();
+      await expect(page.getByLabel('Prompt asset preview').getByText('blur-main')).toBeVisible();
+      await expect(page.getByLabel('Prompt asset preview').getByText('alt-a · alt-b · alt-c')).toBeVisible();
+
+      await triggerInput.fill('und-lite');
+      await page.getByRole('heading', { name: '预览全文并维护 personal Prompt' }).click();
+
+      const conflictPanel = page.getByLabel('触发词冲突详情');
+      await expect(page.getByRole('heading', { name: '触发词冲突详情' })).toBeVisible();
+      await expect(conflictPanel.getByText('und-lite')).toBeVisible();
+      await expect(conflictPanel.getByText('Understand · Lite')).toBeVisible();
+      await expect(conflictPanel.getByText('修改主触发词为未占用值')).toBeVisible();
+
+      await page.reload();
+      await page.getByRole('button', { name: /Trigger Blur Prompt/i }).click();
+      await expect(page.getByLabel('Prompt asset preview').getByText('blur-main')).toBeVisible();
+      await expect(page.getByLabel('触发词')).toHaveValue('blur-main');
+    } finally {
+      await context.close().catch(() => undefined);
+    }
+  });
 });
