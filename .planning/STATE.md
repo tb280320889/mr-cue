@@ -5,15 +5,15 @@ milestone_name: milestone
 current_phase: 03
 current_plan: 3
 status: verifying
-stopped_at: Completed 05-01-PLAN.md
-last_updated: "2026-03-18T06:40:03.197Z"
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-03-18T06:57:45.529Z"
 last_activity: 2026-03-18
 progress:
   total_phases: 6
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 15
-  completed_plans: 14
-  percent: 93
+  completed_plans: 15
+  percent: 100
 ---
 
 # Planning State
@@ -31,7 +31,7 @@ progress:
 - **Last Completed:** `03-01-PLAN.md`
 - **Last Activity:** 2026-03-18
 - **Last Activity Description:** Completed 03-01 ownership/versioning groundwork
-- **Progress:** [█████████░] 93%
+- **Progress:** [██████████] 100%
 
 ## Performance Metrics
 
@@ -48,6 +48,7 @@ progress:
 | Phase 04-trigger-management P01 | 7min | 3 tasks | 6 files |
 | Phase 04-trigger-management P02 | 13min | 3 tasks | 4 files |
 | Phase 05 P01 | 8 min | 2 tasks | 2 files |
+| Phase 05 P02 | 7 min | 2 tasks | 4 files |
 
 ## Execution Snapshot
 
@@ -112,6 +113,8 @@ progress:
 - [Phase 05]: 备份导入采用 validate-then-commit 双阶段，未通过校验不得写入 storage
 - [Phase 05]: 导入校验必须复用 validateTriggerInput/buildTriggerIndex/detectTriggerConflicts，保持与编辑链路一致语义
 - [Phase 05]: promptLaunchVersionPrefs 指向缺失 my-copy 时自动修正为 official 并返回 corrections
+- [Phase 05]: 导入路径采用 validate-then-commit，校验失败统一阻断并展示问题清单。
+- [Phase 05]: 导入成功后立即重载 personal assets 与 launch prefs，并展示三项恢复统计。
 
 ## Blockers
 
@@ -125,7 +128,7 @@ progress:
 
 ## Session
 
-- **Stopped At:** Completed 05-01-PLAN.md
+- **Stopped At:** Completed 05-02-PLAN.md
 - **Resume From:** `None`
 
 ---
