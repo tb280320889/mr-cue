@@ -89,6 +89,14 @@ Plans:
 
 ### Phase 05: Backup & Recovery
 
+**Goal:** Deliver a local-first backup and recovery flow in the options workspace so users can export personal prompt assets with explicit schema versioning, restore from valid backup files atomically, and receive actionable validation errors before any write.
+
+- **Plans:** 2 plans
+
+Plans:
+- [ ] 05-01-PLAN.md — Build backup domain contracts for JSON export schema, dry-run validation, and atomic restore commit
+- [ ] 05-02-PLAN.md — Integrate backup export/import UX in options and lock success/failure flows with E2E
+
 - User exports personal prompt assets to a local backup file containing schema version.
 - User imports a valid backup file and recovers personal prompt assets.
 - User gets validation errors for malformed/incompatible backup files before import.
