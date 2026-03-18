@@ -77,7 +77,7 @@ Plans:
 
 **Goal:** Deliver trigger management in the options workspace so users can safely maintain one primary trigger plus a small alias set per prompt with immediate persistence and deterministic conflict blocking.
 
-- **Plans:** 2 plans
+- **Plans:** 2/2 plans complete
 
 Plans:
 - [ ] 04-01-PLAN.md — Implement trigger rules, global conflict detection, and command-layer save blocking

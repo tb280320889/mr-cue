@@ -29,9 +29,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Trigger Management
 
-- [ ] **TRIG-01**: User can set one primary trigger per prompt
-- [ ] **TRIG-02**: User can set a small alias list per prompt
-- [ ] **TRIG-03**: User is blocked from saving conflicting trigger or alias values and shown resolution guidance
+- [x] **TRIG-01**: User can set one primary trigger per prompt
+- [x] **TRIG-02**: User can set a small alias list per prompt
+- [x] **TRIG-03**: User is blocked from saving conflicting trigger or alias values and shown resolution guidance
 
 ### Backup & Recovery
 

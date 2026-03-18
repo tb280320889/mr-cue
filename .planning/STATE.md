@@ -5,14 +5,14 @@ milestone_name: milestone
 current_phase: 03
 current_plan: 3
 status: verifying
-stopped_at: Phase 4 context gathered
-last_updated: "2026-03-18T02:36:27.741Z"
-last_activity: 2026-03-17
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-03-18T05:52:55.203Z"
+last_activity: 2026-03-18
 progress:
   total_phases: 6
-  completed_phases: 3
-  total_plans: 11
-  completed_plans: 11
+  completed_phases: 4
+  total_plans: 13
+  completed_plans: 13
   percent: 100
 ---
 
@@ -29,7 +29,7 @@ progress:
 - **Total Plans in Phase:** 3
 - **Status:** Phase complete — ready for verification
 - **Last Completed:** `03-01-PLAN.md`
-- **Last Activity:** 2026-03-17
+- **Last Activity:** 2026-03-18
 - **Last Activity Description:** Completed 03-01 ownership/versioning groundwork
 - **Progress:** [██████████] 100%
 
@@ -45,6 +45,8 @@ progress:
 | Phase 03 P01 | 3 min | 3 tasks | 7 files |
 | Phase 03 P02 | 1 min | 3 tasks | 7 files |
 | Phase 03 P03 | 1 min | 3 tasks | 8 files |
+| Phase 04-trigger-management P01 | 7min | 3 tasks | 6 files |
+| Phase 04-trigger-management P02 | 13min | 3 tasks | 4 files |
 
 ## Execution Snapshot
 
@@ -100,6 +102,12 @@ progress:
 - [Phase 03]: options 列表与预览同时标注当前编辑态与当前生效态，降低 Official/My Copy 误判。
 - [Phase 03]: content注入按identity+默认版本在运行时解析，缺失My Copy仅回退不改写正文
 - [Phase 03]: 官方更新提示按identity+official updatedAt去重，并提供非阻塞查看入口
+- [Phase 04-trigger-management]: trigger/alias规范化统一lower-case并仅持久化规范值
+- [Phase 04-trigger-management]: 冲突检查覆盖official+personal全局并排除当前编辑目标
+- [Phase 04-trigger-management]: TRIGGER_CONFLICT结构化返回conflicts与guidance供UI直接消费
+- [Phase 04-trigger-management]: edit模式整单提交不覆盖trigger/aliases，字段级保存由blur专属处理
+- [Phase 04-trigger-management]: 冲突提示在预览区就地面板渲染并展示ownerPromptTitle与ownerSource
+- [Phase 04-trigger-management]: E2E断言锚定语义容器以避免全页重复文案造成误判
 
 ## Blockers
 
@@ -113,7 +121,7 @@ progress:
 
 ## Session
 
-- **Stopped At:** Phase 4 context gathered
+- **Stopped At:** Completed 04-02-PLAN.md
 - **Resume From:** `None`
 
 ---
