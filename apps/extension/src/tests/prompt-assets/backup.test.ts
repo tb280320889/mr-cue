@@ -6,6 +6,7 @@ import {
   BACKUP_SCHEMA_VERSION,
   applyBackupSnapshot,
   buildBackupPayload,
+  buildBackupImportSuccessSummary,
   createBackupFilename,
   validateBackupPayload,
 } from '../../features/prompt-assets/backup';
@@ -237,6 +238,8 @@ describe('prompt-assets backup export contract', () => {
 
     const validationFailed = await applyBackupSnapshot('{"schemaVersion":');
     expect(validationFailed.ok).toBe(false);
+    expect(storageState.setPersonal).not.toHaveBeenCalled();
+    expect(storageState.setPrefs).not.toHaveBeenCalled();
     expect(storageState.personalAssets.map((asset) => asset.id)).toEqual(['existing-1']);
     expect(storageState.launchPrefs).toEqual({
       'official-understand-lite': 'official',
@@ -265,6 +268,36 @@ describe('prompt-assets backup export contract', () => {
     expect(storageState.personalAssets.map((asset) => asset.id)).toEqual(['existing-1']);
     expect(storageState.launchPrefs).toEqual({
       'official-understand-lite': 'official',
+    });
+  });
+
+  it('buildBackupImportSuccessSummary 返回恢复摘要统计', () => {
+    const summary = buildBackupImportSuccessSummary({
+      snapshot: {
+        personalPromptAssets: [
+          createAsset({ id: 'asset-1', trigger: 'asset-1-trigger' }),
+          createAsset({ id: 'asset-2', trigger: 'asset-2-trigger' }),
+        ],
+        promptLaunchVersionPrefs: {
+          'official-understand-lite': 'official',
+          'official-design-lite': 'my-copy',
+          'official-refine-lite': 'official',
+        },
+      },
+      corrections: [
+        {
+          identity: 'official-design-lite',
+          from: 'my-copy',
+          to: 'official',
+          noticeType: 'missing-my-copy-fallback',
+        },
+      ],
+    });
+
+    expect(summary).toEqual({
+      restoredAssetsCount: 2,
+      restoredPrefsCount: 3,
+      correctedPrefsCount: 1,
     });
   });
 });

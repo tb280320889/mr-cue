@@ -61,6 +61,12 @@ export type ApplyBackupSnapshotResult =
       issues: BackupIssue[];
     };
 
+export interface BackupImportSuccessSummary {
+  restoredAssetsCount: number;
+  restoredPrefsCount: number;
+  correctedPrefsCount: number;
+}
+
 interface BuildBackupPayloadInput {
   appVersion: string;
   exportedAt?: string;
@@ -450,4 +456,15 @@ export async function applyBackupSnapshot(raw: string | unknown): Promise<ApplyB
       ],
     };
   }
+}
+
+export function buildBackupImportSuccessSummary(input: {
+  snapshot: ValidatedBackupSnapshot;
+  corrections: PromptVersionCorrectionSignal[];
+}): BackupImportSuccessSummary {
+  return {
+    restoredAssetsCount: input.snapshot.personalPromptAssets.length,
+    restoredPrefsCount: Object.keys(input.snapshot.promptLaunchVersionPrefs).length,
+    correctedPrefsCount: input.corrections.length,
+  };
 }
