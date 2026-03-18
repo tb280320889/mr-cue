@@ -91,7 +91,7 @@ Plans:
 
 **Goal:** Deliver a local-first backup and recovery flow in the options workspace so users can export personal prompt assets with explicit schema versioning, restore from valid backup files atomically, and receive actionable validation errors before any write.
 
-- **Plans:** 2 plans
+- **Plans:** 1/2 plans executed
 
 Plans:
 - [ ] 05-01-PLAN.md — Build backup domain contracts for JSON export schema, dry-run validation, and atomic restore commit

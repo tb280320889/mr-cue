@@ -35,9 +35,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Backup & Recovery
 
-- [ ] **BKUP-01**: User can export personal prompt assets to local backup file with schema version
+- [x] **BKUP-01**: User can export personal prompt assets to local backup file with schema version
 - [ ] **BKUP-02**: User can import backup file and recover personal prompt assets
-- [ ] **BKUP-03**: User gets validation errors for incompatible or malformed backup files before import
+- [x] **BKUP-03**: User gets validation errors for incompatible or malformed backup files before import
 
 ### Language Support
 
