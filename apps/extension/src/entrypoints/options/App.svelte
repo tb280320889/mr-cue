@@ -33,6 +33,7 @@
     promptLaunchVersionPrefs,
     ownershipNoticeState,
   } from '../../features/prompt-assets/storage';
+  import type { TriggerConflict } from '../../features/prompt-assets/trigger-conflicts';
   import { resolvePreferredVersion, resolvePromptIdentity } from '../../features/prompt-assets/versioning';
 
   interface LevelSection {
@@ -47,6 +48,11 @@
   }
 
   type EditorMode = 'create' | 'edit';
+
+  interface TriggerConflictPanelState {
+    conflicts: TriggerConflict[];
+    guidance: string[];
+  }
 
   const packLabels: Record<PromptPack, string> = {
     understand: 'Understand',
@@ -72,8 +78,17 @@
   let deleting = $state(false);
   let deleteDialogOpen = $state(false);
   let ownershipNotice = $state('');
+  let triggerConflictPanel = $state<TriggerConflictPanelState | null>(null);
+  let triggerSaving = $state(false);
+  let aliasesSaving = $state(false);
+  let triggerSaved = $state(false);
+  let aliasesSaved = $state(false);
+  let triggerFieldError = $state('');
+  let aliasesFieldError = $state('');
   let launchVersionPrefs = $state<Record<string, 'official' | 'my-copy'>>({});
   let shownNoticeState = $state<Record<string, Record<string, string>>>({});
+  let triggerBlurToken = 0;
+  let aliasesBlurToken = 0;
 
   const allRecords = $derived(buildAssetRecords(OFFICIAL_PROMPT_CATALOG, personalAssets));
   const filteredRecords = $derived(searchAssets(allRecords, searchQuery));
@@ -170,12 +185,26 @@
     selectedAssetId = assetId;
     formError = '';
     ownershipNotice = '';
+    triggerConflictPanel = null;
+    triggerSaved = false;
+    aliasesSaved = false;
+    triggerFieldError = '';
+    aliasesFieldError = '';
+    triggerBlurToken += 1;
+    aliasesBlurToken += 1;
     editorMode = nextRecord?.source === 'personal' ? 'edit' : 'create';
   }
 
   function startCreatingPersonalPrompt(): void {
     formError = '';
     ownershipNotice = '';
+    triggerConflictPanel = null;
+    triggerSaved = false;
+    aliasesSaved = false;
+    triggerFieldError = '';
+    aliasesFieldError = '';
+    triggerBlurToken += 1;
+    aliasesBlurToken += 1;
     editorMode = 'create';
   }
 
@@ -186,6 +215,11 @@
 
     formError = '';
     ownershipNotice = '';
+    triggerConflictPanel = null;
+    triggerSaved = false;
+    aliasesSaved = false;
+    triggerFieldError = '';
+    aliasesFieldError = '';
     editorMode = 'edit';
   }
 
@@ -193,12 +227,163 @@
     searchQuery = '';
     formError = '';
     ownershipNotice = '';
+    triggerConflictPanel = null;
   }
 
   function cancelEditor(): void {
     formError = '';
     ownershipNotice = '';
+    triggerConflictPanel = null;
+    triggerSaved = false;
+    aliasesSaved = false;
+    triggerFieldError = '';
+    aliasesFieldError = '';
+    triggerBlurToken += 1;
+    aliasesBlurToken += 1;
     editorMode = selectedRecord?.source === 'personal' ? 'edit' : 'create';
+  }
+
+  function parseSaveError(error: unknown): {
+    message: string;
+    isConflict: boolean;
+    conflicts: TriggerConflict[];
+    guidance: string[];
+  } {
+    if (
+      error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      (error as { code?: unknown }).code === 'TRIGGER_CONFLICT'
+    ) {
+      const conflictError = error as {
+        message?: string;
+        conflicts?: TriggerConflict[];
+        guidance?: string[];
+      };
+
+      return {
+        message: conflictError.message ?? '触发词或 alias 与现有 Prompt 冲突。',
+        isConflict: true,
+        conflicts: conflictError.conflicts ?? [],
+        guidance: conflictError.guidance ?? [],
+      };
+    }
+
+    return {
+      message: error instanceof Error ? error.message : '保存 personal Prompt 失败。',
+      isConflict: false,
+      conflicts: [],
+      guidance: [],
+    };
+  }
+
+  function applyWorkspaceUpdateResult(result: Awaited<ReturnType<typeof updatePromptForWorkspace>>): void {
+    const existed = personalAssets.some((asset) => asset.id === result.asset.id);
+    personalAssets = existed
+      ? personalAssets.map((asset) => (asset.id === result.asset.id ? result.asset : asset))
+      : [...personalAssets, result.asset];
+    selectedAssetId = result.editedId;
+    editorMode = 'edit';
+
+    if (result.forkedFromOfficial) {
+      ownershipNotice = '已创建 My Copy，Official 不受影响。后续编辑将持续作用于该 My Copy。';
+    }
+  }
+
+  async function applyFieldUpdate(changes: Partial<PersonalPromptDraft>): Promise<void> {
+    if (!(editorMode === 'edit' && selectedRecord)) {
+      return;
+    }
+
+    const result = await updatePromptForWorkspace({
+      id: selectedRecord.asset.id,
+      source: selectedRecord.source,
+      changes,
+    });
+
+    applyWorkspaceUpdateResult(result);
+  }
+
+  async function waitDebounce(delayMs: number): Promise<void> {
+    await new Promise((resolve) => {
+      setTimeout(resolve, delayMs);
+    });
+  }
+
+  async function handleTriggerBlurSave(nextTrigger: string): Promise<void> {
+    if (!(editorMode === 'edit' && selectedRecord)) {
+      return;
+    }
+
+    const currentToken = ++triggerBlurToken;
+    triggerSaving = true;
+    triggerSaved = false;
+    triggerFieldError = '';
+
+    await waitDebounce(350);
+
+    if (currentToken !== triggerBlurToken) {
+      return;
+    }
+
+    try {
+      await applyFieldUpdate({ trigger: nextTrigger });
+      triggerConflictPanel = null;
+      triggerSaved = true;
+      ownershipNotice = '主触发词已保存';
+    } catch (error) {
+      const parsed = parseSaveError(error);
+      triggerFieldError = parsed.message;
+      triggerSaved = false;
+      if (parsed.isConflict) {
+        triggerConflictPanel = {
+          conflicts: parsed.conflicts,
+          guidance: parsed.guidance,
+        };
+      }
+    } finally {
+      if (currentToken === triggerBlurToken) {
+        triggerSaving = false;
+      }
+    }
+  }
+
+  async function handleAliasesBlurSave(nextAliases: string[]): Promise<void> {
+    if (!(editorMode === 'edit' && selectedRecord)) {
+      return;
+    }
+
+    const currentToken = ++aliasesBlurToken;
+    aliasesSaving = true;
+    aliasesSaved = false;
+    aliasesFieldError = '';
+
+    await waitDebounce(350);
+
+    if (currentToken !== aliasesBlurToken) {
+      return;
+    }
+
+    try {
+      await applyFieldUpdate({ aliases: nextAliases });
+      triggerConflictPanel = null;
+      aliasesSaved = true;
+      ownershipNotice = 'Alias 已保存';
+    } catch (error) {
+      const parsed = parseSaveError(error);
+      aliasesFieldError = parsed.message;
+      aliasesSaved = false;
+      if (parsed.isConflict) {
+        triggerConflictPanel = {
+          conflicts: parsed.conflicts,
+          guidance: parsed.guidance,
+        };
+      }
+    } finally {
+      if (currentToken === aliasesBlurToken) {
+        aliasesSaving = false;
+      }
+    }
   }
 
   function isCurrentLaunchVersion(record: PromptAssetRecord): boolean {
@@ -331,26 +516,25 @@
   async function submitPersonalPrompt(payload: PersonalPromptDraft): Promise<void> {
     formError = '';
     ownershipNotice = '';
+    triggerConflictPanel = null;
+    triggerFieldError = '';
+    aliasesFieldError = '';
     submitting = true;
 
     try {
       if (editorMode === 'edit' && selectedRecord) {
+        const {
+          trigger: _trigger,
+          aliases: _aliases,
+          ...nonTriggerChanges
+        } = payload;
+
         const result = await updatePromptForWorkspace({
           id: selectedRecord.asset.id,
           source: selectedRecord.source,
-          changes: payload,
+          changes: nonTriggerChanges,
         });
-
-        const existed = personalAssets.some((asset) => asset.id === result.asset.id);
-        personalAssets = existed
-          ? personalAssets.map((asset) => (asset.id === result.asset.id ? result.asset : asset))
-          : [...personalAssets, result.asset];
-        selectedAssetId = result.editedId;
-        editorMode = 'edit';
-
-        if (result.forkedFromOfficial) {
-          ownershipNotice = '已创建 My Copy，Official 不受影响。后续编辑将持续作用于该 My Copy。';
-        }
+        applyWorkspaceUpdateResult(result);
       } else {
         const createdAsset = await createPersonalPrompt(payload);
         personalAssets = [...personalAssets, createdAsset];
@@ -358,7 +542,15 @@
         editorMode = 'edit';
       }
     } catch (error) {
-      formError = error instanceof Error ? error.message : '保存 personal Prompt 失败。';
+      const parsed = parseSaveError(error);
+      formError = parsed.message;
+
+      if (parsed.isConflict) {
+        triggerConflictPanel = {
+          conflicts: parsed.conflicts,
+          guidance: parsed.guidance,
+        };
+      }
     } finally {
       submitting = false;
     }
@@ -672,6 +864,8 @@
           record={selectedRecord}
           editingSource={editorMode === 'edit' ? selectedRecord?.source ?? null : null}
           currentLaunchSource={selectedRecord && isCurrentLaunchVersion(selectedRecord) ? selectedRecord.source : null}
+          triggerConflicts={triggerConflictPanel?.conflicts ?? []}
+          conflictGuidance={triggerConflictPanel?.guidance ?? []}
         />
       {/if}
 
@@ -707,6 +901,14 @@
           asset={editorAsset}
           editableSource="personal"
           {submitting}
+          {triggerSaving}
+          {aliasesSaving}
+          {triggerSaved}
+          {aliasesSaved}
+          triggerError={triggerFieldError}
+          aliasesError={aliasesFieldError}
+          onTriggerBlur={handleTriggerBlurSave}
+          onAliasesBlur={handleAliasesBlurSave}
           onSubmit={submitPersonalPrompt}
           onCancel={cancelEditor}
         />

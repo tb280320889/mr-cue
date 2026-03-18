@@ -7,6 +7,14 @@
     asset?: PromptAsset | null;
     editableSource?: PromptSource;
     submitting?: boolean;
+    triggerSaving?: boolean;
+    aliasesSaving?: boolean;
+    triggerSaved?: boolean;
+    aliasesSaved?: boolean;
+    triggerError?: string;
+    aliasesError?: string;
+    onTriggerBlur?: (value: string) => void | Promise<void>;
+    onAliasesBlur?: (value: string[]) => void | Promise<void>;
     onSubmit: (payload: PersonalPromptDraft) => void | Promise<void>;
     onCancel?: () => void;
   }
@@ -15,6 +23,14 @@
     asset = null,
     editableSource = 'personal',
     submitting = false,
+    triggerSaving = false,
+    aliasesSaving = false,
+    triggerSaved = false,
+    aliasesSaved = false,
+    triggerError = '',
+    aliasesError = '',
+    onTriggerBlur,
+    onAliasesBlur,
     onSubmit,
     onCancel,
   }: Props = $props();
@@ -29,14 +45,18 @@
   let tagsText = $state('');
   let aliasesText = $state('');
   let submitError = $state('');
-  let lastSyncedAssetId = $state('__new__');
+  let lastSyncedAssetRevision = '__new__';
 
   const isOfficialReadonly = $derived(editableSource === 'official');
-  const assetId = $derived(asset?.id ?? '__new__');
-  const hasExistingAsset = $derived(assetId !== '__new__');
+  const hasExistingAsset = $derived(Boolean(asset?.id));
   const submitLabel = $derived(hasExistingAsset ? '保存个人 Prompt' : '创建个人 Prompt');
 
-  function syncFromAsset(): void {
+  $effect(() => {
+    const assetRevision = `${asset?.id ?? '__new__'}:${asset?.updatedAt ?? ''}`;
+    if (assetRevision === lastSyncedAssetRevision) {
+      return;
+    }
+
     title = asset?.title ?? '';
     pack = asset?.pack ?? 'understand';
     level = asset?.level ?? 'lite';
@@ -47,15 +67,7 @@
     tagsText = asset?.tags.join(', ') ?? '';
     aliasesText = asset?.aliases.join(', ') ?? '';
     submitError = '';
-  }
-
-  $effect(() => {
-    if (assetId === lastSyncedAssetId) {
-      return;
-    }
-
-    syncFromAsset();
-    lastSyncedAssetId = assetId;
+    lastSyncedAssetRevision = assetRevision;
   });
 
   function parseList(value: string): string[] {
@@ -91,6 +103,22 @@
       tags: parseList(tagsText),
     });
   }
+
+  async function handleTriggerBlur(): Promise<void> {
+    if (isOfficialReadonly || !hasExistingAsset || !onTriggerBlur) {
+      return;
+    }
+
+    await onTriggerBlur(trigger);
+  }
+
+  async function handleAliasesBlur(): Promise<void> {
+    if (isOfficialReadonly || !hasExistingAsset || !onAliasesBlur) {
+      return;
+    }
+
+    await onAliasesBlur(parseList(aliasesText));
+  }
 </script>
 
 <form class="personal-form" onsubmit={handleSubmit}>
@@ -120,7 +148,23 @@
 
     <label>
       <span>触发词</span>
-      <input bind:value={trigger} maxlength="48" placeholder="例如：/diagnose" disabled={submitting || isOfficialReadonly} />
+      <input
+        bind:value={trigger}
+        maxlength="48"
+        placeholder="例如：/diagnose"
+        disabled={submitting || isOfficialReadonly || triggerSaving}
+        onblur={handleTriggerBlur}
+      />
+
+      {#if triggerSaving}
+        <small class="personal-form__field-status">保存中…</small>
+      {:else if triggerSaved}
+        <small class="personal-form__field-status personal-form__field-status--ok">已保存</small>
+      {/if}
+
+      {#if triggerError}
+        <small class="personal-form__field-status personal-form__field-status--error">{triggerError}</small>
+      {/if}
     </label>
 
     <label>
@@ -168,7 +212,22 @@
 
   <label>
     <span>Alias（可选）</span>
-    <input bind:value={aliasesText} placeholder="用逗号分隔备用触发词" disabled={submitting || isOfficialReadonly} />
+    <input
+      bind:value={aliasesText}
+      placeholder="用逗号分隔备用触发词"
+      disabled={submitting || isOfficialReadonly || aliasesSaving}
+      onblur={handleAliasesBlur}
+    />
+
+    {#if aliasesSaving}
+      <small class="personal-form__field-status">保存中…</small>
+    {:else if aliasesSaved}
+      <small class="personal-form__field-status personal-form__field-status--ok">已保存</small>
+    {/if}
+
+    {#if aliasesError}
+      <small class="personal-form__field-status personal-form__field-status--error">{aliasesError}</small>
+    {/if}
   </label>
 
   <footer class="personal-form__actions">
@@ -304,5 +363,18 @@
     border-radius: 14px;
     color: #fecaca;
     background: rgba(127, 29, 29, 0.24);
+  }
+
+  .personal-form__field-status {
+    color: #94a3b8;
+    font-size: 12px;
+  }
+
+  .personal-form__field-status--ok {
+    color: #86efac;
+  }
+
+  .personal-form__field-status--error {
+    color: #fecaca;
   }
  </style>

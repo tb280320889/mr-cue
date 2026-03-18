@@ -23,6 +23,9 @@ describe('trigger rules', () => {
   it('主触发词拒绝包含空格短语', () => {
     const result = validateTriggerInput({ trigger: 'foo bar' });
     expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error('expected validation failure');
+    }
     expect(result.error?.code).toBe('TRIGGER_INVALID_CHARSET');
   });
 
@@ -30,6 +33,9 @@ describe('trigger rules', () => {
     expect(PRIMARY_TRIGGER_MIN).toBe(2);
     const result = validateTriggerInput({ trigger: 'a' });
     expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error('expected validation failure');
+    }
     expect(result.error?.code).toBe('TRIGGER_TOO_SHORT');
   });
 
@@ -37,6 +43,9 @@ describe('trigger rules', () => {
     expect(PRIMARY_TRIGGER_MAX).toBe(32);
     const result = validateTriggerInput({ trigger: 'a'.repeat(33) });
     expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error('expected validation failure');
+    }
     expect(result.error?.code).toBe('TRIGGER_TOO_LONG');
   });
 
@@ -52,6 +61,9 @@ describe('trigger rules', () => {
     });
 
     expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error('expected validation failure');
+    }
     expect(result.error?.code).toBe('ALIASES_TOO_MANY');
   });
 
@@ -62,6 +74,9 @@ describe('trigger rules', () => {
     });
 
     expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error('expected validation failure');
+    }
     expect(result.error?.code).toBe('ALIAS_DUPLICATES_TRIGGER');
   });
 });
