@@ -2,14 +2,23 @@
   import type { PromptPack } from '@mr-cue/shared';
 
   import type { PromptAssetRecord } from '@mr-cue/shared';
+  import type { TriggerConflict } from '../trigger-conflicts';
 
   interface Props {
     record?: PromptAssetRecord | null;
     editingSource?: 'official' | 'personal' | null;
     currentLaunchSource?: 'official' | 'personal' | null;
+    triggerConflicts?: TriggerConflict[];
+    conflictGuidance?: string[];
   }
 
-  let { record = null, editingSource = null, currentLaunchSource = null }: Props = $props();
+  let {
+    record = null,
+    editingSource = null,
+    currentLaunchSource = null,
+    triggerConflicts = [],
+    conflictGuidance = [],
+  }: Props = $props();
 
   const packLabels: Record<PromptPack, string> = {
     understand: 'Understand',
@@ -67,6 +76,31 @@
         <p>{section}</p>
       {/each}
     </article>
+
+    {#if triggerConflicts.length > 0}
+      <section class="preview-pane__conflicts" role="alert" aria-label="触发词冲突详情">
+        <h3>触发词冲突详情</h3>
+        <ul>
+          {#each triggerConflicts as conflict (`${conflict.scope}-${conflict.value}-${conflict.ownerPromptId}`)}
+            <li>
+              <strong>{conflict.value}</strong>
+              与
+              <span>{conflict.ownerPromptTitle}</span>
+              （{conflict.ownerSource === 'official' ? 'Official' : 'Personal'}）冲突
+            </li>
+          {/each}
+        </ul>
+
+        {#if conflictGuidance.length > 0}
+          <h4>修复建议</h4>
+          <ul>
+            {#each conflictGuidance as tip (`tip-${tip}`)}
+              <li>{tip}</li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
+    {/if}
   {:else}
     <article class="preview-pane__empty">
       <h2>选择一个 Prompt 查看完整内容</h2>
@@ -78,7 +112,8 @@
 <style>
   .preview-pane,
   .preview-pane__empty,
-  .preview-pane__body {
+  .preview-pane__body,
+  .preview-pane__conflicts {
     display: grid;
     gap: 16px;
   }
@@ -153,5 +188,26 @@
     border-radius: 14px;
     background: #f8fbff;
     line-height: 1.65;
+  }
+
+  .preview-pane__conflicts {
+    margin-top: 8px;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid #fecaca;
+    background: #fff1f2;
+    color: #7f1d1d;
+  }
+
+  .preview-pane__conflicts h3,
+  .preview-pane__conflicts h4 {
+    margin: 0;
+  }
+
+  .preview-pane__conflicts ul {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 6px;
   }
 </style>
